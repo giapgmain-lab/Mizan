@@ -5,6 +5,17 @@ export const MUST_DO_REWARD_PCT = 1;
 export const FOCUS_ACTION_REWARD_PCT = 2;
 export const AVOID_SLIP_PENALTY_PCT = 2;
 export const RESET_TRIGGER_EXTRA_PENALTY_PCT = 5;
+export const RAMADAN_ITEM_REWARD_PCT = 1;
+
+export function ramadanCategory(id) {
+  if (id === "rm_suhoor" || id === "rm_fast" || id === "rm_iftar" || id === "rm_exemption") {
+    return "SIYAM";
+  }
+  if (id === "rm_zakat_review" || id === "rm_zakat_give" || id === "rm_feed_needy" || id === "rm_kinship") {
+    return "ZAKAT";
+  }
+  return "QURAN";
+}
 
 export function defaultFocusTasks() {
   return [
@@ -269,6 +280,119 @@ export function defaultMustAvoids() {
   ];
 }
 
+export function defaultRamadanItems() {
+  return [
+    {
+      id: "rm_suhoor",
+      title: "Pre-dawn meal (Suhoor) & clear intention",
+      pillar: "BALANCE",
+      modernExample: "Wake before the white thread of dawn separates from the black, hydrate calmly, and eat enough to stay steady during work or study.",
+      verseRef: "Surah 2:187",
+      resetTip: "",
+      done: false
+    },
+    {
+      id: "rm_fast",
+      title: "Observe today's fast (Siyam) with patience",
+      pillar: "BALANCE",
+      modernExample: "Abstain from food, drink, and sensual indulgence from dawn until sunset while keeping your energy composed through daily duties.",
+      verseRef: "Surah 2:183",
+      resetTip: "",
+      done: false
+    },
+    {
+      id: "rm_iftar",
+      title: "Break fast at sunset with gratitude & moderation",
+      pillar: "BALANCE",
+      modernExample: "End the fast at nightfall without overeating or wasting food—begin simply with water and a calm pause of thanks.",
+      verseRef: "Surah 2:187 • 7:31",
+      resetTip: "",
+      done: false
+    },
+    {
+      id: "rm_exemption",
+      title: "Honor Quranic mercy exemptions honestly",
+      pillar: "BALANCE",
+      modernExample: "If ill, traveling, or unable to fast, take the mercy God granted without guilt—plan make-up days or feed a person in need instead.",
+      verseRef: "Surah 2:184–185",
+      resetTip: "",
+      done: false
+    },
+    {
+      id: "rm_quran",
+      title: "Read & reflect on the Quran (Tadabbur)",
+      pillar: "MIND",
+      modernExample: "Read even one page slowly with meaning in your language and note one clear guidance point to apply before tonight.",
+      verseRef: "Surah 2:185 • 38:29",
+      resetTip: "",
+      done: false
+    },
+    {
+      id: "rm_night_prayer",
+      title: "Stand in quiet night prayer & remembrance",
+      pillar: "MIND",
+      modernExample: "Trade 15 minutes of late-night scrolling for calm recitation, prayer, and sincere personal supplication in the stillness of night.",
+      verseRef: "Surah 73:2–4 • 17:79",
+      resetTip: "",
+      done: false
+    },
+    {
+      id: "rm_guard_speech",
+      title: "Guard tongue, temper & feeds while fasting",
+      pillar: "SPEECH",
+      modernExample: "Fast from arguments, sarcasm, gossip, and outrage clips too—let hunger soften your patience in chats, traffic, and meetings.",
+      verseRef: "Surah 49:12 • 17:53",
+      resetTip: "",
+      done: false
+    },
+    {
+      id: "rm_qadr",
+      title: "Seek Laylatul Qadr with focused sincerity",
+      pillar: "MIND",
+      modernExample: "Especially in the final nights, clear distractions, ask forgiveness sincerely, and dedicate extra stillness to the Quran and prayer.",
+      verseRef: "Surah 97:1–5",
+      resetTip: "",
+      done: false
+    },
+    {
+      id: "rm_zakat_review",
+      title: "Review wealth & calculate Zakat obligation",
+      pillar: "FINANCE",
+      modernExample: "Check savings, investments, and surplus income transparently in a sheet so your purifying charity (Zakat) is accurate and intentional.",
+      verseRef: "Surah 2:110 • 9:103",
+      resetTip: "",
+      done: false
+    },
+    {
+      id: "rm_zakat_give",
+      title: "Pay Zakat or give charity quietly",
+      pillar: "FINANCE",
+      modernExample: "Direct purifying charity to those who truly need it—the poor, indebted, wayfarers, and vulnerable—without posting or seeking praise.",
+      verseRef: "Surah 2:274 • 9:60",
+      resetTip: "",
+      done: false
+    },
+    {
+      id: "rm_feed_needy",
+      title: "Feed someone in need or share iftar",
+      pillar: "FINANCE",
+      modernExample: "Sponsor a meal, share groceries, or invite a neighbor/colleague to iftar simply for the sake of God, expecting nothing in return.",
+      verseRef: "Surah 76:8–9 • 2:184",
+      resetTip: "",
+      done: false
+    },
+    {
+      id: "rm_kinship",
+      title: "Support relatives, orphans & struggling neighbors",
+      pillar: "SPEECH",
+      modernExample: "Check on family, orphans, or quiet neighbors who may feel stretched during Ramadan and offer practical help with dignity.",
+      verseRef: "Surah 2:215 • 4:36",
+      resetTip: "",
+      done: false
+    }
+  ];
+}
+
 export function ensureChecklist(plan) {
   const safePlan = plan || {};
   return {
@@ -276,6 +400,7 @@ export function ensureChecklist(plan) {
     prayers: Array.isArray(safePlan.prayers) && safePlan.prayers.length ? safePlan.prayers : defaultPrayers(),
     mustDos: Array.isArray(safePlan.mustDos) && safePlan.mustDos.length ? safePlan.mustDos : defaultMustDos(),
     mustAvoids: Array.isArray(safePlan.mustAvoids) && safePlan.mustAvoids.length ? safePlan.mustAvoids : defaultMustAvoids(),
+    ramadanItems: Array.isArray(safePlan.ramadanItems) && safePlan.ramadanItems.length ? safePlan.ramadanItems : defaultRamadanItems(),
     tasks: Array.isArray(safePlan.tasks) && safePlan.tasks.length ? safePlan.tasks : defaultFocusTasks(),
     resetFocusItems: Array.isArray(safePlan.resetFocusItems) ? safePlan.resetFocusItems : [],
     resetPlanSummary: typeof safePlan.resetPlanSummary === "string" ? safePlan.resetPlanSummary : ""

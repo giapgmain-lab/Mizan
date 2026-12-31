@@ -212,6 +212,23 @@
               <span class="lp-verse-pill">Surah 49:11&ndash;12 &middot; 2:275</span>
             </article>
           </div>
+
+          <article id="lp-ramadan-spotlight" class="lp-ramadan-card">
+            <div class="lp-ramadan-deco" aria-hidden="true">&#9790;</div>
+            <div class="lp-ramadan-head">
+              <span class="lp-ramadan-badge" data-ramadan-i18n="landing_eyebrow">Seasonal Feature</span>
+              <span class="calligraphy lp-ramadan-ar" lang="ar" dir="rtl">شَهْرُ رَمَضَانَ</span>
+            </div>
+            <h3 class="display-serif lp-ramadan-title" data-ramadan-i18n="landing_title">Ramadan Mode &mdash; Siyam, Zakat &amp; Quranic Focus</h3>
+            <p class="lp-ramadan-body" data-ramadan-i18n="landing_body">
+              Switch on Ramadan Mode anytime to unlock a dedicated, Quran-grounded checklist for fasting (Siyam), Suhoor &amp; Iftar mindfulness, mercy exemptions, Zakat &amp; feeding the needy, daily Tadabbur, night prayer, and Laylatul Qadr &mdash; synced live across Android and web.
+            </p>
+            <div class="lp-ramadan-pills">
+              <span class="lp-ramadan-pill" data-ramadan-i18n="landing_f1">Siyam &amp; Mercy Exemptions (Surah 2:183&ndash;187)</span>
+              <span class="lp-ramadan-pill" data-ramadan-i18n="landing_f2">Zakat, Charity &amp; Feeding the Needy (Surah 2:110 &bull; 76:8&ndash;9)</span>
+              <span class="lp-ramadan-pill" data-ramadan-i18n="landing_f3">Quran Tadabbur, Night Prayer &amp; Laylatul Qadr (Surah 97:1&ndash;5)</span>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -494,6 +511,15 @@
 
         <aside class="section-verse-card" data-verse-slot="today" aria-label="Inspiring Quranic verse for Today"></aside>
 
+        <button id="btn-toggle-ramadan-quick" class="ramadan-quick-bar" type="button" aria-pressed="false">
+          <span class="ramadan-crescent" aria-hidden="true">&#9790;</span>
+          <span class="ramadan-quick-copy">
+            <strong id="ramadan-quick-title">Ramadan Mode</strong>
+            <span id="ramadan-quick-sub" class="ramadan-quick-sub">Preparing for Ramadan? Turn on Siyam, Zakat &amp; Quranic checklists</span>
+          </span>
+          <span id="ramadan-quick-pill" class="ramadan-quick-pill">Turn On</span>
+        </button>
+
         <div class="surface-card ring-card">
           <div class="ring-box">
             <svg viewBox="0 0 120 120" class="ring-svg" aria-hidden="true">
@@ -539,6 +565,7 @@
         <!-- Checklist Filter Chips -->
         <div class="chip-row" id="checklist-filters" role="tablist" aria-label="Checklist filter">
           <button class="chip active" data-filter="ALL" type="button" data-i18n="filter_all">All</button>
+          <button id="filter-chip-ramadan" class="chip ramadan-chip hidden" data-filter="RAMADAN" type="button" data-ramadan-i18n="filter_ramadan">Ramadan</button>
           <button class="chip" data-filter="FOCUS" type="button" data-i18n="filter_focus">Focus</button>
           <button class="chip" data-filter="PRAYERS" type="button" data-i18n="filter_prayers">Prayers</button>
           <button class="chip" data-filter="MUST_AVOID" type="button" data-i18n="filter_mustavoid">Must-Avoid</button>
@@ -803,6 +830,16 @@
           <p class="muted small-label" data-i18n="settings_lang_desc">Translate the landing page and every section of the app.</p>
         </div>
         <select id="lang-select-settings" class="lang-select settings-lang-select" aria-label="Language"></select>
+      </div>
+      <div class="setting-row">
+        <div>
+          <strong data-ramadan-i18n="toggle_title">Ramadan Mode</strong>
+          <p class="muted small-label" data-ramadan-i18n="toggle_desc">Enable the Siyam (fasting), Zakat &amp; Quranic Ramadan checklist.</p>
+        </div>
+        <label class="switch">
+          <input id="toggle-ramadan-mode" type="checkbox" />
+          <span class="slider"></span>
+        </label>
       </div>
       <div class="setting-row">
         <div>

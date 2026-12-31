@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -31,7 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.UserProfile
 import com.example.i18n.AppLanguage
+import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
+import com.example.i18n.RamadanI18n
 import com.example.ui.components.LanguageDropdown
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,11 +45,13 @@ fun SettingsBottomSheet(
     onLanguageSelected: (AppLanguage) -> Unit,
     isBusy: Boolean,
     onDismiss: () -> Unit,
+    onToggleRamadanMode: (Boolean) -> Unit,
     onToggleDemoData: (Boolean) -> Unit,
     onRetakeBaseline: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val ramadanUi = RamadanI18n.ui(LocalAppLanguage.current)
     val sheetState = rememberModalBottomSheetState()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -88,6 +93,48 @@ fun SettingsBottomSheet(
                     currentLanguage = currentLanguage,
                     onLanguageSelected = onLanguageSelected,
                     compact = true
+                )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.NightsStay,
+                        contentDescription = ramadanUi.toggleTitle,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Column {
+                        Text(
+                            text = ramadanUi.toggleTitle,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = ramadanUi.toggleDesc,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Switch(
+                    checked = profile.ramadanModeEnabled,
+                    enabled = !isBusy,
+                    onCheckedChange = { onToggleRamadanMode(it) },
+                    modifier = Modifier.testTag("ramadan_mode_switch")
                 )
             }
 

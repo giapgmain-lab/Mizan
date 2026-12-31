@@ -387,6 +387,8 @@ private fun MizanAuthenticatedApp(
                                                 onTogglePrayer = { plan, prayerId -> viewModel.togglePrayer(plan, prayerId) },
                                                 onToggleMustDo = { plan, itemId -> viewModel.toggleMustDo(plan, itemId) },
                                                 onToggleMustAvoid = { plan, itemId -> viewModel.toggleMustAvoid(plan, itemId) },
+                                                onToggleRamadanMode = { enable -> viewModel.toggleRamadanMode(enable) },
+                                                onToggleRamadanItem = { plan, itemId -> viewModel.toggleRamadanItem(plan, itemId) },
                                                 onGenerateResetPlan = { plan -> viewModel.generateResetPlan(plan) },
                                                 onClearResetError = { viewModel.clearResetError() },
                                                 onExitResetMode = { plan -> viewModel.exitResetMode(plan) },
@@ -449,6 +451,7 @@ private fun MizanAuthenticatedApp(
                                 onLanguageSelected = onLanguageSelected,
                                 isBusy = isSettingsBusy,
                                 onDismiss = { showSettings = false },
+                                onToggleRamadanMode = { enable -> viewModel.toggleRamadanMode(enable) },
                                 onToggleDemoData = { enable -> viewModel.toggleDemoData(enable) },
                                 onRetakeBaseline = { forceOnboarding = true },
                                 onSignOut = { signOutUser(credentialManager, scope) }

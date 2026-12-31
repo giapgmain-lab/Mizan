@@ -74,6 +74,8 @@ import com.example.i18n.AppStrings
 import com.example.i18n.ChecklistI18n
 import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
+import com.example.i18n.RamadanI18n
+import com.example.i18n.RamadanUiStrings
 import com.example.i18n.VerseSection
 import com.example.ui.AiActionState
 import com.example.ui.components.AnimatedCompletionRing
@@ -86,6 +88,9 @@ import com.example.ui.components.PrayerChecklistCard
 import com.example.ui.components.DykVerseCard
 import com.example.ui.components.QuietErrorBanner
 import com.example.ui.components.QuranicVerseBanner
+import com.example.ui.components.RamadanChecklistItemCard
+import com.example.ui.components.RamadanQuickToggleCard
+import com.example.ui.components.RamadanVerseMiniBanner
 import com.example.ui.components.ResetPlanBanner
 import com.example.ui.components.VersePill
 import java.util.Calendar
@@ -94,13 +99,15 @@ private enum class ChecklistFilter(val tag: String) {
     ALL("filter_all"),
     PRAYERS("filter_prayers"),
     MUST_DO("filter_must_do"),
-    MUST_AVOID("filter_must_avoid");
+    MUST_AVOID("filter_must_avoid"),
+    RAMADAN("filter_ramadan");
 
-    fun label(strings: AppStrings): String = when (this) {
+    fun label(strings: AppStrings, ramadanUi: RamadanUiStrings): String = when (this) {
         ALL -> strings.filterAll
         PRAYERS -> strings.filterPrayers
         MUST_DO -> strings.filterMustDo
         MUST_AVOID -> strings.filterAvoid
+        RAMADAN -> ramadanUi.filterRamadan
     }
 }
 
@@ -122,6 +129,8 @@ fun TodayScreen(
     onTogglePrayer: (DailyPlan, String) -> Unit,
     onToggleMustDo: (DailyPlan, String) -> Unit,
     onToggleMustAvoid: (DailyPlan, String) -> Unit,
+    onToggleRamadanMode: (Boolean) -> Unit,
+    onToggleRamadanItem: (DailyPlan, String) -> Unit,
     onGenerateResetPlan: (DailyPlan) -> Unit,
     onClearResetError: () -> Unit,
     onExitResetMode: (DailyPlan) -> Unit,
@@ -133,10 +142,17 @@ fun TodayScreen(
     val lang = LocalAppLanguage.current
     val strings = LocalAppStrings.current
     val ui = ChecklistI18n.ui(lang)
+    val ramadanUi = RamadanI18n.ui(lang)
     val haptic = LocalHapticFeedback.current
     var selectedFilter by remember { mutableStateOf(ChecklistFilter.ALL) }
     var expandedId by remember { mutableStateOf<String?>(null) }
     var showAdaptSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(profile.ramadanModeEnabled) {
+        if (!profile.ramadanModeEnabled && selectedFilter == ChecklistFilter.RAMADAN) {
+            selectedFilter = ChecklistFilter.ALL
+        }
+    }
 
     LaunchedEffect(plansLoaded, todayPlan?.dateKey) {
         if (plansLoaded && todayPlan == null) onEnsureTodayPlan()
@@ -148,6 +164,7 @@ fun TodayScreen(
     val prayers = hydratedPlan?.prayers.orEmpty()
     val mustDos = hydratedPlan?.mustDos.orEmpty()
     val mustAvoids = hydratedPlan?.mustAvoids.orEmpty()
+    val ramadanItems = hydratedPlan?.ramadanItems.orEmpty()
     val tasks = hydratedPlan?.tasks.orEmpty()
     val brokenAvoids = mustAvoids.filter { it.done }
 
@@ -380,6 +397,16 @@ fun TodayScreen(
                 QuranicVerseBanner(section = VerseSection.TODAY)
             }
 
+            item {
+                RamadanQuickToggleCard(
+                    enabled = profile.ramadanModeEnabled,
+                    onToggle = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onToggleRamadanMode(!profile.ramadanModeEnabled)
+                    }
+                )
+            }
+
             if (showResetBanner && hydratedPlan != null) {
                 item {
                     ResetPlanBanner(
@@ -402,14 +429,16 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    ChecklistFilter.entries.forEach { filter ->
-                        FilterChip(
-                            selected = selectedFilter == filter,
-                            onClick = { selectedFilter = filter },
-                            label = { Text(filter.label(strings)) },
-                            modifier = Modifier.testTag(filter.tag)
-                        )
-                    }
+                    ChecklistFilter.entries
+                        .filter { it != ChecklistFilter.RAMADAN || profile.ramadanModeEnabled }
+                        .forEach { filter ->
+                            FilterChip(
+                                selected = selectedFilter == filter,
+                                onClick = { selectedFilter = filter },
+                                label = { Text(filter.label(strings, ramadanUi)) },
+                                modifier = Modifier.testTag(filter.tag)
+                            )
+                        }
                 }
             }
 
@@ -418,6 +447,35 @@ fun TodayScreen(
                     CalmingLoadingCard(ui.preparing)
                 }
             } else {
+                // 0. Ramadan Mode Checklist (Siyam, Quran & Zakat)
+                if (
+                    profile.ramadanModeEnabled &&
+                    ramadanItems.isNotEmpty() &&
+                    (selectedFilter == ChecklistFilter.ALL || selectedFilter == ChecklistFilter.RAMADAN)
+                ) {
+                    item {
+                        ChecklistSectionHeader(
+                            title = ramadanUi.sectionTitle,
+                            subtitle = "${ramadanItems.count { it.done }}/${ramadanItems.size} ${ui.done}",
+                            badge = "+${DailyChecklistCatalog.RAMADAN_ITEM_REWARD_PCT}% ${ui.each}"
+                        )
+                    }
+                    item {
+                        RamadanVerseMiniBanner()
+                    }
+                    items(items = ramadanItems, key = { "ramadan_${it.id}" }) { item ->
+                        RamadanChecklistItemCard(
+                            item = item,
+                            expanded = expandedId == item.id,
+                            onToggleExpand = { expandedId = if (expandedId == item.id) null else item.id },
+                            onToggleDone = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onToggleRamadanItem(hydratedPlan, item.id)
+                            }
+                        )
+                    }
+                }
+
                 // 1. Mandatory Daily Prayers
                 if (selectedFilter == ChecklistFilter.ALL || selectedFilter == ChecklistFilter.PRAYERS) {
                     item {

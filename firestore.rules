@@ -54,6 +54,7 @@ service cloud.firestore {
         (data.unlockedBadges.size() == 0 || data.unlockedBadges[0] is string) &&
         data.demoDataLoaded is bool &&
         (!('resetModeActive' in data) || data.resetModeActive is bool) &&
+        (!('ramadanModeEnabled' in data) || data.ramadanModeEnabled is bool) &&
         (!('totalPenalties' in data) || (data.totalPenalties is int && data.totalPenalties >= 0 && data.totalPenalties <= 10000)) &&
         (!('lastPenaltyDate' in data) || (data.lastPenaltyDate is string && data.lastPenaltyDate.size() <= 20)) &&
         isValidTimestamp(data.createdAt) &&
@@ -71,6 +72,7 @@ service cloud.firestore {
         (!('prayers' in data) || (data.prayers is list && data.prayers.size() <= 10 && (data.prayers.size() == 0 || data.prayers[0] is map))) &&
         (!('mustDos' in data) || (data.mustDos is list && data.mustDos.size() <= 15 && (data.mustDos.size() == 0 || data.mustDos[0] is map))) &&
         (!('mustAvoids' in data) || (data.mustAvoids is list && data.mustAvoids.size() <= 20 && (data.mustAvoids.size() == 0 || data.mustAvoids[0] is map))) &&
+        (!('ramadanItems' in data) || (data.ramadanItems is list && data.ramadanItems.size() <= 15 && (data.ramadanItems.size() == 0 || data.ramadanItems[0] is map))) &&
         (!('resetModeActive' in data) || data.resetModeActive is bool) &&
         (!('resetPenaltyApplied' in data) || data.resetPenaltyApplied is bool) &&
         (!('penaltyPoints' in data) || (data.penaltyPoints is int && data.penaltyPoints >= 0 && data.penaltyPoints <= 100)) &&
@@ -129,7 +131,7 @@ service cloud.firestore {
       allow create: if isOwner(userId) &&
         isValidId(userId) &&
         incoming().keys().hasAll(['userId', 'displayName', 'onboardingCompleted', 'pillars', 'journeyPercent', 'currentStreak', 'graceTokens', 'selectedThemeId', 'unlockedBadges', 'demoDataLoaded', 'createdAt', 'updatedAt']) &&
-        incoming().keys().hasOnly(['userId', 'displayName', 'onboardingCompleted', 'pillars', 'journeyPercent', 'currentStreak', 'graceTokens', 'selectedThemeId', 'unlockedBadges', 'demoDataLoaded', 'resetModeActive', 'totalPenalties', 'lastPenaltyDate', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'onboardingCompleted', 'pillars', 'journeyPercent', 'currentStreak', 'graceTokens', 'selectedThemeId', 'unlockedBadges', 'demoDataLoaded', 'resetModeActive', 'ramadanModeEnabled', 'totalPenalties', 'lastPenaltyDate', 'createdAt', 'updatedAt']) &&
         isValidUserProfile(incoming(), userId);
 
       allow update: if isOwner(userId) &&
@@ -137,7 +139,7 @@ service cloud.firestore {
         isValidUserProfile(incoming(), userId) &&
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'onboardingCompleted', 'pillars', 'journeyPercent', 'currentStreak', 'graceTokens', 'selectedThemeId', 'unlockedBadges', 'demoDataLoaded', 'resetModeActive', 'totalPenalties', 'lastPenaltyDate', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'onboardingCompleted', 'pillars', 'journeyPercent', 'currentStreak', 'graceTokens', 'selectedThemeId', 'unlockedBadges', 'demoDataLoaded', 'resetModeActive', 'ramadanModeEnabled', 'totalPenalties', 'lastPenaltyDate', 'updatedAt']);
 
       allow delete: if isOwner(userId) && isValidId(userId);
 
@@ -148,7 +150,7 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
           isValidId(dateId) &&
           incoming().keys().hasAll(['userId', 'dateKey', 'tasks', 'completionPercent', 'energyLevel', 'demoSeeded', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['userId', 'dateKey', 'tasks', 'completionPercent', 'energyLevel', 'demoSeeded', 'prayers', 'mustDos', 'mustAvoids', 'resetModeActive', 'resetPenaltyApplied', 'penaltyPoints', 'resetPlanSummary', 'resetFocusItems', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dateKey', 'tasks', 'completionPercent', 'energyLevel', 'demoSeeded', 'prayers', 'mustDos', 'mustAvoids', 'ramadanItems', 'resetModeActive', 'resetPenaltyApplied', 'penaltyPoints', 'resetPlanSummary', 'resetFocusItems', 'createdAt', 'updatedAt']) &&
           isValidDailyPlan(incoming(), userId);
 
         allow update: if isOwner(userId) &&
@@ -157,7 +159,7 @@ service cloud.firestore {
           incoming().userId == existing().userId &&
           incoming().dateKey == existing().dateKey &&
           incoming().createdAt == existing().createdAt &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['tasks', 'completionPercent', 'energyLevel', 'demoSeeded', 'prayers', 'mustDos', 'mustAvoids', 'resetModeActive', 'resetPenaltyApplied', 'penaltyPoints', 'resetPlanSummary', 'resetFocusItems', 'updatedAt']);
+          incoming().diff(existing()).affectedKeys().hasOnly(['tasks', 'completionPercent', 'energyLevel', 'demoSeeded', 'prayers', 'mustDos', 'mustAvoids', 'ramadanItems', 'resetModeActive', 'resetPenaltyApplied', 'penaltyPoints', 'resetPlanSummary', 'resetFocusItems', 'updatedAt']);
 
         allow delete: if isOwner(userId) && isValidId(dateId);
       }

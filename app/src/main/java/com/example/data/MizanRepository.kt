@@ -105,6 +105,10 @@ class MizanRepository(
                                 ?.mapNotNull { it as? Map<*, *> }
                                 ?.map(ChecklistItem::fromMap)
                                 .orEmpty()
+                            val rawRamadan = (data["ramadanItems"] as? List<*>)
+                                ?.mapNotNull { it as? Map<*, *> }
+                                ?.map(ChecklistItem::fromMap)
+                                .orEmpty()
                             val rawFocus = (data["resetFocusItems"] as? List<*>)
                                 ?.filterIsInstance<String>()
                                 .orEmpty()
@@ -119,6 +123,7 @@ class MizanRepository(
                                 prayers = rawPrayers,
                                 mustDos = rawMustDos,
                                 mustAvoids = rawMustAvoids,
+                                ramadanItems = rawRamadan,
                                 resetModeActive = data["resetModeActive"] as? Boolean ?: false,
                                 resetPenaltyApplied = data["resetPenaltyApplied"] as? Boolean ?: false,
                                 penaltyPoints = (data["penaltyPoints"] as? Number)?.toLong() ?: 0L,
@@ -194,6 +199,7 @@ class MizanRepository(
                         "unlockedBadges" to listOf("first_spark", "3_day_momentum", "honest_auditor"),
                         "demoDataLoaded" to true,
                         "resetModeActive" to false,
+                        "ramadanModeEnabled" to false,
                         "totalPenalties" to 0L,
                         "lastPenaltyDate" to "",
                         "createdAt" to FieldValue.serverTimestamp(),
@@ -821,6 +827,121 @@ class MizanRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, "users/$uid")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun setRamadanMode(enabled: Boolean): Result<Unit> {
+        val uid = requireUserId()
+        val today = DateKeys.todayKey()
+        val profileRef = userDoc(uid)
+        val planRef = plansCol(uid).document(today)
+        return try {
+            db.runTransaction { tx ->
+                val planSnap = tx.get(planRef)
+                tx.update(
+                    profileRef,
+                    mapOf(
+                        "ramadanModeEnabled" to enabled,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                if (enabled && planSnap.exists()) {
+                    val existing = planSnap.get("ramadanItems") as? List<*>
+                    if (existing.isNullOrEmpty()) {
+                        tx.update(
+                            planRef,
+                            mapOf(
+                                "ramadanItems" to DailyChecklistCatalog.defaultRamadanItems().map { it.toMap() },
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            )
+                        )
+                    }
+                }
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "users/$uid")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun saveRamadanChecklistUpdate(
+        dateKey: String,
+        items: List<ChecklistItem>,
+        journeyDelta: Long
+    ): Result<Unit> {
+        val uid = requireUserId()
+        val planRef = plansCol(uid).document(dateKey)
+        val profileRef = userDoc(uid)
+        val safeItems = items.take(15)
+        return try {
+            db.runTransaction { tx ->
+                val planSnap = tx.get(planRef)
+                val profileSnap = tx.get(profileRef)
+                if (planSnap.exists()) {
+                    tx.update(
+                        planRef,
+                        mapOf(
+                            "ramadanItems" to safeItems.map { it.toMap() },
+                            "demoSeeded" to false,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                } else {
+                    val prayers = DailyChecklistCatalog.defaultPrayers()
+                    val mustDos = DailyChecklistCatalog.defaultMustDos()
+                    val mustAvoids = DailyChecklistCatalog.defaultMustAvoids()
+                    val score = DailyChecklistCatalog.calculateScore(prayers, mustDos, mustAvoids)
+                    tx.set(
+                        planRef,
+                        mapOf(
+                            "userId" to uid,
+                            "dateKey" to dateKey,
+                            "tasks" to DemoDataGenerator.starterTasksForToday().map { it.toMap() },
+                            "prayers" to prayers.map { it.toMap() },
+                            "mustDos" to mustDos.map { it.toMap() },
+                            "mustAvoids" to mustAvoids.map { it.toMap() },
+                            "ramadanItems" to safeItems.map { it.toMap() },
+                            "completionPercent" to score.completionPercent.coerceIn(0L, 100L),
+                            "energyLevel" to EnergyLevel.STEADY.name,
+                            "demoSeeded" to false,
+                            "resetModeActive" to false,
+                            "resetPenaltyApplied" to false,
+                            "penaltyPoints" to 0L,
+                            "resetPlanSummary" to "",
+                            "resetFocusItems" to emptyList<String>(),
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+                if (profileSnap.exists()) {
+                    val currentPct = profileSnap.getLong("journeyPercent") ?: 0L
+                    val nextPct = (currentPct + journeyDelta).coerceIn(0L, 100L)
+                    val badges = (profileSnap.get("unlockedBadges") as? List<*>)
+                        ?.filterIsInstance<String>()
+                        .orEmpty()
+                        .toMutableSet()
+                    if (journeyDelta > 0L) badges.add("first_spark")
+                    if (nextPct >= 50L) badges.add("mizan_balanced")
+                    tx.update(
+                        profileRef,
+                        mapOf(
+                            "journeyPercent" to nextPct,
+                            "unlockedBadges" to badges.toList().take(30),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, "users/$uid (daily_plans/$dateKey)")
             Result.failure(e)
         }
     }

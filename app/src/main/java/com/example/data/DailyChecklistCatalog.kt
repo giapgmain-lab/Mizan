@@ -86,6 +86,7 @@ object DailyChecklistCatalog {
     const val MUST_DO_REWARD_PCT = 1L
     const val AVOID_SLIP_PENALTY_PCT = 2L
     const val RESET_TRIGGER_EXTRA_PENALTY_PCT = 5L
+    const val RAMADAN_ITEM_REWARD_PCT = 1L
 
     fun defaultPrayers(): List<PrayerCheckItem> = listOf(
         PrayerCheckItem(
@@ -297,11 +298,99 @@ object DailyChecklistCatalog {
         )
     )
 
+    fun defaultRamadanItems(): List<ChecklistItem> = listOf(
+        ChecklistItem(
+            id = "rm_suhoor",
+            title = "Pre-dawn meal (Suhoor) & clear intention",
+            pillar = PillarType.BALANCE.name,
+            modernExample = "Wake before dawn, hydrate calmly, and eat enough to stay steady during work or study.",
+            verseRef = "Surah 2:187"
+        ),
+        ChecklistItem(
+            id = "rm_fast",
+            title = "Observe today's fast (Siyam) with patience",
+            pillar = PillarType.BALANCE.name,
+            modernExample = "Abstain from food and drink from dawn to sunset while keeping your energy composed.",
+            verseRef = "Surah 2:183"
+        ),
+        ChecklistItem(
+            id = "rm_iftar",
+            title = "Break fast at sunset with gratitude & moderation",
+            pillar = PillarType.BALANCE.name,
+            modernExample = "End the fast at nightfall without excess or food waste—begin simply with water and thanks.",
+            verseRef = "Surah 2:187 • 7:31"
+        ),
+        ChecklistItem(
+            id = "rm_exemption",
+            title = "Honor Quranic mercy exemptions honestly",
+            pillar = PillarType.BALANCE.name,
+            modernExample = "If ill, traveling, or unable to fast, accept the mercy granted—make up days or feed someone in need.",
+            verseRef = "Surah 2:184–185"
+        ),
+        ChecklistItem(
+            id = "rm_quran",
+            title = "Read & reflect on the Quran (Tadabbur)",
+            pillar = PillarType.MIND.name,
+            modernExample = "Read even one page slowly with meaning and note one clear guidance point to apply today.",
+            verseRef = "Surah 2:185 • 38:29"
+        ),
+        ChecklistItem(
+            id = "rm_night_prayer",
+            title = "Stand in quiet night prayer & remembrance",
+            pillar = PillarType.MIND.name,
+            modernExample = "Trade 15 minutes of late scrolling for calm recitation, prayer, and sincere supplication.",
+            verseRef = "Surah 73:2–4 • 17:79"
+        ),
+        ChecklistItem(
+            id = "rm_guard_speech",
+            title = "Guard tongue, temper & feeds while fasting",
+            pillar = PillarType.SPEECH.name,
+            modernExample = "Fast from arguments, gossip, and outrage clips—let hunger soften your patience everywhere.",
+            verseRef = "Surah 49:12 • 17:53"
+        ),
+        ChecklistItem(
+            id = "rm_qadr",
+            title = "Seek Laylatul Qadr with focused sincerity",
+            pillar = PillarType.MIND.name,
+            modernExample = "Especially in the final nights, clear distractions, seek forgiveness, and focus on the Quran.",
+            verseRef = "Surah 97:1–5"
+        ),
+        ChecklistItem(
+            id = "rm_zakat_review",
+            title = "Review wealth & calculate Zakat obligation",
+            pillar = PillarType.FINANCE.name,
+            modernExample = "Check savings and surplus income transparently so your purifying charity (Zakat) is accurate.",
+            verseRef = "Surah 2:110 • 9:103"
+        ),
+        ChecklistItem(
+            id = "rm_zakat_give",
+            title = "Pay Zakat or give charity quietly",
+            pillar = PillarType.FINANCE.name,
+            modernExample = "Direct purifying charity to those who truly need it without posting or seeking praise.",
+            verseRef = "Surah 2:274 • 9:60"
+        ),
+        ChecklistItem(
+            id = "rm_feed_needy",
+            title = "Feed someone in need or share iftar",
+            pillar = PillarType.FINANCE.name,
+            modernExample = "Sponsor a meal, share groceries, or invite someone to iftar purely for the sake of God.",
+            verseRef = "Surah 76:8–9 • 2:184"
+        ),
+        ChecklistItem(
+            id = "rm_kinship",
+            title = "Support relatives, orphans & struggling neighbors",
+            pillar = PillarType.SPEECH.name,
+            modernExample = "Check on family, orphans, or quiet neighbors and offer practical help with dignity.",
+            verseRef = "Surah 2:215 • 4:36"
+        )
+    )
+
     fun ensureChecklist(plan: DailyPlan): DailyPlan {
         val prayers = if (plan.prayers.isEmpty()) defaultPrayers() else plan.prayers
         val mustDos = if (plan.mustDos.isEmpty()) defaultMustDos() else plan.mustDos
         val mustAvoids = if (plan.mustAvoids.isEmpty()) defaultMustAvoids() else plan.mustAvoids
-        return plan.copy(prayers = prayers, mustDos = mustDos, mustAvoids = mustAvoids)
+        val ramadan = if (plan.ramadanItems.isEmpty()) defaultRamadanItems() else plan.ramadanItems
+        return plan.copy(prayers = prayers, mustDos = mustDos, mustAvoids = mustAvoids, ramadanItems = ramadan)
     }
 
     fun calculateScore(

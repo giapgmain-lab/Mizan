@@ -37,14 +37,18 @@ import {
   MUST_AVOID_RESET_THRESHOLD,
   MUST_DO_REWARD_PCT,
   PRAYER_REWARD_PCT,
+  RAMADAN_ITEM_REWARD_PCT,
   RESET_TRIGGER_EXTRA_PENALTY_PCT,
   calculateScore,
   defaultFocusTasks,
   defaultMustAvoids,
   defaultMustDos,
   defaultPrayers,
-  ensureChecklist
+  defaultRamadanItems,
+  ensureChecklist,
+  ramadanCategory
 } from "./checklist-catalog.js";
+import { localizeRamadanItem, ramadanText } from "./ramadan-i18n.js";
 import {
   DO_YOU_KNOW_VERSES,
   getDykVerse,
@@ -354,6 +358,7 @@ async function ensureProfileAndDemo(user) {
         unlockedBadges: ["first_spark", "3_day_momentum", "honest_auditor"],
         demoDataLoaded: true,
         resetModeActive: false,
+        ramadanModeEnabled: false,
         totalPenalties: 0,
         lastPenaltyDate: "",
         createdAt: serverTimestamp(),
@@ -381,6 +386,7 @@ async function ensureProfileAndDemo(user) {
         prayers: defaultPrayers(),
         mustDos: defaultMustDos(),
         mustAvoids: defaultMustAvoids(),
+        ramadanItems: defaultRamadanItems(),
         resetModeActive: false,
         resetPenaltyApplied: false,
         penaltyPoints: 0,
@@ -522,6 +528,8 @@ function renderAll() {
   renderAdvisor();
   const toggle = document.getElementById("toggle-demo");
   if (state.profile) toggle.checked = Boolean(state.profile.demoDataLoaded);
+  const ramadanToggle = document.getElementById("toggle-ramadan-mode");
+  if (ramadanToggle && state.profile) ramadanToggle.checked = Boolean(state.profile.ramadanModeEnabled);
 }
 
 function makeSectionHeader(title, subtitle, badgeText, isWarning = false) {
@@ -627,6 +635,28 @@ function renderToday() {
       .classList.toggle("hidden", brokenAvoids.length >= MUST_AVOID_RESET_THRESHOLD);
   }
 
+  const ramadanEnabled = Boolean(profile?.ramadanModeEnabled);
+  if (!ramadanEnabled && state.checklistFilter === "RAMADAN") {
+    state.checklistFilter = "ALL";
+  }
+
+  const quickBar = document.getElementById("btn-toggle-ramadan-quick");
+  if (quickBar) {
+    quickBar.classList.toggle("active", ramadanEnabled);
+    quickBar.setAttribute("aria-pressed", ramadanEnabled ? "true" : "false");
+    const qTitle = document.getElementById("ramadan-quick-title");
+    const qSub = document.getElementById("ramadan-quick-sub");
+    const qPill = document.getElementById("ramadan-quick-pill");
+    if (qTitle) qTitle.textContent = ramadanText(state.lang, "toggle_title");
+    if (qSub) qSub.textContent = ramadanText(state.lang, ramadanEnabled ? "quick_cta_on" : "quick_cta_off");
+    if (qPill) qPill.textContent = ramadanText(state.lang, ramadanEnabled ? "on_label" : "off_label");
+  }
+
+  const ramadanFilterChip = document.getElementById("filter-chip-ramadan");
+  if (ramadanFilterChip) {
+    ramadanFilterChip.classList.toggle("hidden", !ramadanEnabled);
+  }
+
   document.querySelectorAll("#checklist-filters .chip").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.filter === state.checklistFilter);
   });
@@ -652,6 +682,66 @@ function renderToday() {
       localizeChecklistUi("syncing_note", "Syncing your account checklist — you can start checking actions right away.", state.lang)
     );
     sections.appendChild(syncNote);
+  }
+
+  // 0. Dedicated Ramadan Checklist (shown when Ramadan Mode is enabled)
+  if (ramadanEnabled && (state.checklistFilter === "ALL" || state.checklistFilter === "RAMADAN")) {
+    const rmItems = Array.isArray(plan.ramadanItems) && plan.ramadanItems.length
+      ? plan.ramadanItems
+      : defaultRamadanItems();
+    const rmDone = rmItems.filter((r) => Boolean(r.done)).length;
+    sections.appendChild(
+      makeSectionHeader(
+        ramadanText(state.lang, "section_title"),
+        `${rmDone}/${rmItems.length} ${tr("done_word", "Done")} • ${ramadanText(state.lang, "section_sub")}`,
+        `+${RAMADAN_ITEM_REWARD_PCT}% ${tr("each_word", "each")}`
+      )
+    );
+    const banner = el("div", "ramadan-verse-banner");
+    const bAr = el("p", "calligraphy ramadan-verse-ar", ramadanText(state.lang, "verse_ar"));
+    bAr.setAttribute("lang", "ar");
+    bAr.setAttribute("dir", "rtl");
+    banner.appendChild(bAr);
+    banner.appendChild(el("p", "ramadan-verse-tr", `“${ramadanText(state.lang, "verse_tr")}”`));
+    banner.appendChild(el("span", "ramadan-verse-ref", ramadanText(state.lang, "verse_ref")));
+    sections.appendChild(banner);
+
+    rmItems.forEach((rawRm) => {
+      const item = localizeRamadanItem(rawRm, state.lang);
+      const catKey = ramadanCategory(item.id);
+      const catClass = catKey.toLowerCase();
+      const catLabel = ramadanText(state.lang, `cat_${catClass}`);
+      const card = el("div", `task-card ramadan-card${item.done ? " done" : ""}`);
+      const row = el("div", "task-row");
+      const checkBtn = el("button", `task-check${item.done ? " checked" : ""}`, item.done ? "✓" : "");
+      checkBtn.type = "button";
+      checkBtn.setAttribute("aria-label", item.done ? `${tr("done_word", "Done")}: ${item.title}` : item.title);
+      checkBtn.setAttribute("aria-pressed", item.done ? "true" : "false");
+      checkBtn.addEventListener("click", () => toggleRamadanItem(plan, item.id));
+
+      const main = el("div", "task-main");
+      main.addEventListener("click", () => {
+        state.expandedId = state.expandedId === item.id ? null : item.id;
+        renderToday();
+      });
+      main.appendChild(el("p", "task-title", item.title));
+      main.appendChild(el("span", `ramadan-cat-tag ${catClass}`, catLabel));
+
+      row.append(
+        checkBtn,
+        main,
+        el("span", `status-tag${item.done ? "" : " pending"}`, item.done ? tr("done_word", "Done") : `+${RAMADAN_ITEM_REWARD_PCT}%`)
+      );
+      card.appendChild(row);
+
+      if (state.expandedId === item.id) {
+        const detail = el("div", "task-detail");
+        if (item.modernExample) detail.appendChild(el("p", "", item.modernExample));
+        if (item.verseRef) detail.appendChild(el("span", "verse-pill", item.verseRef));
+        card.appendChild(detail);
+      }
+      sections.appendChild(card);
+    });
   }
 
   // 1. Focus / Recovery Actions (immediately below Energy selector)
@@ -964,6 +1054,107 @@ async function toggleMustAvoid(plan, itemId) {
     }
   } catch (err) {
     setError("app-error", err?.message || "Could not update boundary check.");
+  }
+}
+
+async function toggleRamadanMode(enabled) {
+  if (!state.user) return;
+  const uid = state.user.uid;
+  const nextVal = Boolean(enabled);
+  try {
+    await updateDoc(doc(db, "users", uid), {
+      ramadanModeEnabled: nextVal,
+      updatedAt: serverTimestamp()
+    });
+    if (nextVal) {
+      const tk = todayKey();
+      const planRef = doc(db, "users", uid, "daily_plans", tk);
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(planRef);
+        if (snap.exists()) {
+          const existingRm = snap.data().ramadanItems;
+          if (!Array.isArray(existingRm) || existingRm.length === 0) {
+            tx.update(planRef, {
+              ramadanItems: defaultRamadanItems(),
+              updatedAt: serverTimestamp()
+            });
+          }
+        }
+      });
+    } else if (state.checklistFilter === "RAMADAN") {
+      state.checklistFilter = "ALL";
+    }
+    showToast(`${ramadanText(state.lang, "toggle_title")}: ${ramadanText(state.lang, nextVal ? "on_label" : "off_label")}`);
+  } catch (err) {
+    setError("app-error", err?.message || "Could not update Ramadan Mode.");
+  }
+}
+
+async function toggleRamadanItem(plan, itemId) {
+  if (!state.user || !plan) return;
+  const uid = state.user.uid;
+  const sourceItems = Array.isArray(plan.ramadanItems) && plan.ramadanItems.length
+    ? plan.ramadanItems
+    : defaultRamadanItems();
+  const target = sourceItems.find((r) => r.id === itemId);
+  if (!target) return;
+  const nextDone = !target.done;
+  const updated = sourceItems.slice(0, 15).map((r) => (r.id === itemId ? { ...r, done: nextDone } : r));
+  try {
+    await runTransaction(db, async (tx) => {
+      const planRef = doc(db, "users", uid, "daily_plans", plan.dateKey);
+      const profileRef = doc(db, "users", uid);
+      const planSnap = await tx.get(planRef);
+      const profileSnap = await tx.get(profileRef);
+      if (planSnap.exists()) {
+        tx.update(planRef, {
+          ramadanItems: updated,
+          demoSeeded: false,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        const prayers = Array.isArray(plan.prayers) && plan.prayers.length ? plan.prayers : defaultPrayers();
+        const mustDos = Array.isArray(plan.mustDos) && plan.mustDos.length ? plan.mustDos : defaultMustDos();
+        const mustAvoids = Array.isArray(plan.mustAvoids) && plan.mustAvoids.length ? plan.mustAvoids : defaultMustAvoids();
+        const score = calculateScore(prayers, mustDos, mustAvoids);
+        tx.set(planRef, {
+          userId: uid,
+          dateKey: plan.dateKey,
+          tasks: starterTasks(),
+          prayers,
+          mustDos,
+          mustAvoids,
+          ramadanItems: updated,
+          completionPercent: score.completionPercent,
+          energyLevel: "STEADY",
+          demoSeeded: false,
+          resetModeActive: score.needsReset,
+          resetPenaltyApplied: score.needsReset,
+          penaltyPoints: score.penaltyPoints,
+          resetPlanSummary: "",
+          resetFocusItems: [],
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+      if (profileSnap.exists()) {
+        const currentPct = Number(profileSnap.data().journeyPercent || 0);
+        const nextPct = Math.max(0, Math.min(100, currentPct + (nextDone ? RAMADAN_ITEM_REWARD_PCT : -RAMADAN_ITEM_REWARD_PCT)));
+        const badges = new Set(Array.isArray(profileSnap.data().unlockedBadges) ? profileSnap.data().unlockedBadges : []);
+        if (nextDone) badges.add("first_spark");
+        if (nextPct >= 50) badges.add("mizan_balanced");
+        tx.update(profileRef, {
+          journeyPercent: nextPct,
+          unlockedBadges: Array.from(badges).slice(0, 30),
+          updatedAt: serverTimestamp()
+        });
+      }
+    });
+    if (nextDone) {
+      showToast(`${ramadanText(state.lang, "badge")} +${RAMADAN_ITEM_REWARD_PCT}%`);
+    }
+  } catch (err) {
+    setError("app-error", err?.message || "Could not update Ramadan checklist item.");
   }
 }
 
@@ -2121,6 +2312,13 @@ function bindEvents() {
   document.getElementById("btn-close-settings").addEventListener("click", () => {
     document.getElementById("settings-modal").classList.add("hidden");
   });
+  document.getElementById("toggle-ramadan-mode").addEventListener("change", (e) => {
+    toggleRamadanMode(Boolean(e.target.checked));
+  });
+  document.getElementById("btn-toggle-ramadan-quick").addEventListener("click", () => {
+    const currentlyOn = Boolean(state.profile?.ramadanModeEnabled);
+    toggleRamadanMode(!currentlyOn);
+  });
   document.getElementById("toggle-dyk-verses").addEventListener("change", (e) => {
     setDykEnabled(Boolean(e.target.checked));
   });
@@ -2137,6 +2335,13 @@ function getLangSelects() {
     document.getElementById("lang-select-sidebar"),
     document.getElementById("lang-select-settings")
   ].filter(Boolean);
+}
+
+function renderRamadanStaticTexts() {
+  document.querySelectorAll("[data-ramadan-i18n]").forEach((node) => {
+    const val = ramadanText(state.lang, node.dataset.ramadanI18n);
+    if (val) node.textContent = val;
+  });
 }
 
 function applyAppLanguage(code, persist = true) {
@@ -2162,6 +2367,7 @@ function applyAppLanguage(code, persist = true) {
     ? tr("auth_toggle_in", "Have an account?")
     : tr("auth_toggle_up", "Create account");
 
+  renderRamadanStaticTexts();
   updateDykPauseButton();
   renderLandingPreview();
   renderSectionVerses();

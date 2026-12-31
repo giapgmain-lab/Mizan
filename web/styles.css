@@ -3113,5 +3113,263 @@ html[lang="ru"] .dyk-translation {
   }
 }
 
+/* Ramadan Mode (Landing Spotlight, Quick Toggle & Checklist Cards) */
+.lp-ramadan-card {
+  position: relative;
+  overflow: hidden;
+  margin-top: 28px;
+  padding: 32px 34px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, #132d22 0%, #1c4132 58%, #224c3a 100%);
+  border: 1px solid rgba(223, 186, 105, 0.42);
+  color: #f7f3e9;
+  box-shadow: 0 20px 48px rgba(16, 36, 28, 0.16);
+}
+
+.lp-ramadan-deco {
+  position: absolute;
+  top: -12px;
+  right: 26px;
+  font-size: 7rem;
+  line-height: 1;
+  color: rgba(223, 186, 105, 0.12);
+  pointer-events: none;
+  user-select: none;
+}
+
+[dir="rtl"] .lp-ramadan-deco {
+  right: auto;
+  left: 26px;
+}
+
+.lp-ramadan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.lp-ramadan-badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(223, 186, 105, 0.18);
+  border: 1px solid rgba(223, 186, 105, 0.5);
+  color: #f3d792;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lp-ramadan-ar {
+  font-size: 1.55rem;
+  color: #f3d792;
+  line-height: 1.3;
+}
+
+.lp-ramadan-title {
+  margin: 0 0 10px;
+  font-size: clamp(1.55rem, 2.8vw, 2.2rem);
+  color: #fdf9ef;
+  position: relative;
+  z-index: 1;
+}
+
+.lp-ramadan-body {
+  margin: 0 0 20px;
+  max-width: 780px;
+  color: rgba(247, 243, 233, 0.86);
+  font-size: 0.98rem;
+  line-height: 1.65;
+  position: relative;
+  z-index: 1;
+}
+
+.lp-ramadan-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.lp-ramadan-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(223, 186, 105, 0.34);
+  color: #fdf6e3;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.ramadan-quick-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 20px;
+  border: 1px solid rgba(196, 154, 69, 0.38);
+  background: linear-gradient(135deg, #fffdf7 0%, #f7efe0 100%);
+  color: #183428;
+  text-align: start;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.ramadan-quick-bar:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(24, 52, 40, 0.08);
+}
+
+.ramadan-quick-bar.active {
+  background: linear-gradient(135deg, #132d22 0%, #1d4434 100%);
+  border-color: rgba(223, 186, 105, 0.56);
+  color: #f7f3e9;
+}
+
+.ramadan-crescent {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: rgba(196, 154, 69, 0.18);
+  color: #9e7425;
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.ramadan-quick-bar.active .ramadan-crescent {
+  background: rgba(223, 186, 105, 0.24);
+  color: #f3d792;
+}
+
+.ramadan-quick-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.ramadan-quick-copy strong {
+  font-size: 0.96rem;
+}
+
+.ramadan-quick-sub {
+  font-size: 0.82rem;
+  color: #54645c;
+}
+
+.ramadan-quick-bar.active .ramadan-quick-sub {
+  color: rgba(247, 243, 233, 0.82);
+}
+
+.ramadan-quick-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #183428;
+  color: #f7f3e9;
+}
+
+.ramadan-quick-bar.active .ramadan-quick-pill {
+  background: #dfba69;
+  color: #142a20;
+}
+
+.app-shell .chip.ramadan-chip {
+  border-color: rgba(196, 154, 69, 0.55);
+  color: #7c5812;
+  background: #fcf4e0;
+}
+
+.app-shell .chip.ramadan-chip.active {
+  background: linear-gradient(135deg, #163327, #224a38);
+  border-color: #dfba69;
+  color: #f8e5b5;
+}
+
+.ramadan-verse-banner {
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #132d22 0%, #1d4434 100%);
+  border: 1px solid rgba(223, 186, 105, 0.44);
+  color: #f7f3e9;
+  display: grid;
+  gap: 6px;
+}
+
+.ramadan-verse-ar {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.7;
+  color: #f3d792;
+  text-align: right;
+}
+
+.ramadan-verse-tr {
+  margin: 0;
+  font-size: 0.94rem;
+  color: #fdf9ef;
+}
+
+.ramadan-verse-ref {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: rgba(243, 215, 146, 0.9);
+}
+
+.ramadan-cat-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 700;
+}
+
+.ramadan-cat-tag.siyam {
+  background: #e3efe9;
+  color: #183f30;
+}
+
+.ramadan-cat-tag.quran {
+  background: #f5ebd0;
+  color: #73510a;
+}
+
+.ramadan-cat-tag.zakat {
+  background: #e6ecf2;
+  color: #28465d;
+}
+
+.app-shell .task-card.ramadan-card {
+  border-color: rgba(196, 154, 69, 0.3);
+}
+
+.app-shell .task-card.ramadan-card.done {
+  background: rgba(245, 235, 208, 0.42);
+  border-color: rgba(196, 154, 69, 0.55);
+}
+
+@media (max-width: 680px) {
+  .lp-ramadan-card {
+    padding: 24px 20px;
+  }
+
+  .ramadan-quick-bar {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+}
+
 
 

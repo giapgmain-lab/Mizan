@@ -1,0 +1,301 @@
+package com.example.i18n
+
+internal val MUSLIM_RAMADAN_I18N: Map<AppLanguage, RamadanLocaleBundle> = mapOf(
+    AppLanguage.AR to RamadanLocaleBundle(
+        ui = RamadanUiStrings(
+            toggleTitle = "وضع رمضان",
+            toggleDesc = "فعّل قائمة الصيام والزكاة والتدبر القرآني لشهر رمضان.",
+            badge = "وضع رمضان",
+            onLabel = "مُفعّل",
+            offLabel = "تفعيل",
+            sectionTitle = "قائمة رمضان",
+            sectionSub = "الصيام والقرآن والزكاة — مستندة مباشرة إلى القرآن الكريم.",
+            filterRamadan = "رمضان",
+            catSiyam = "صيام",
+            catQuran = "قرآن",
+            catZakat = "زكاة",
+            quickCtaOn = "وضع رمضان مُفعّل — اضغط للإيقاف",
+            quickCtaOff = "تستعد لرمضان؟ فعّل قوائم الصيام والزكاة والقرآن",
+            verseTr = "شهر رمضان الذي أُنزل فيه القرآن هدىً للناس.",
+            verseRef = "سورة البقرة 2:185"
+        ),
+        items = mapOf(
+            "rm_suhoor" to ("السحور والنية الصادقة قبل الفجر" to "استيقظ قبل الفجر واشرب الماء وتناول وجبة متوازنة تعينك على يومك بهدوء."),
+            "rm_fast" to ("أداء صيام اليوم بصبر وسكينة" to "أمسك عن الطعام والشراب من الفجر إلى الغروب مع ضبط النفس في أعمالك اليومية."),
+            "rm_iftar" to ("الإفطار عند الغروب بامتنان واعتدال" to "أفطر عند حلول الليل دون إسراف أو هدر، وابدأ بالماء وحمد الله."),
+            "rm_exemption" to ("احترام رخص الرحمة القرآنية بصدق" to "عند المرض أو السفر أو العجز عن الصيام، خذ برخصة الله دون حرج واقضِ أو أطعم مسكيناً."),
+            "rm_quran" to ("تلاوة القرآن وتدبره اليومي" to "اقرأ ولو صفحة واحدة بتأنٍ وفهم، وسجّل هداية واحدة تطبقها اليوم."),
+            "rm_night_prayer" to ("قيام الليل والذكر الهادئ" to "استبدل 15 دقيقة من التصفح الليلي بتلاوة هادئة وصلاة ودعاء خالص."),
+            "rm_guard_speech" to ("حفظ اللسان والغضب والمحتوى أثناء الصيام" to "صُم أيضاً عن الجدال والغيبة والمقاطع المثيرة للغضب ودع الصيام يهذب صبرك."),
+            "rm_qadr" to ("تحرّي ليلة القدر بإخلاص وتركيز" to "خصوصاً في الليالي الأخيرة، قلّل المشتتات واستغفر وخصص وقتاً أطول للقرآن والصلاة."),
+            "rm_zakat_review" to ("مراجعة المال وحساب الزكاة" to "تحقق من مدخراتك وفائض دخلك بشفافية لتكون زكاتك دقيقة ومخلصة."),
+            "rm_zakat_give" to ("أداء الزكاة أو الصدقة في الخفاء" to "وجّه الصدقة إلى مستحقيها من الفقراء والمحتاجين دون تفاخر أو رياء."),
+            "rm_feed_needy" to ("إطعام محتاج أو مشاركة الإفطار" to "أطعم صائماً أو شارك طعاماً أو مونة لوجه الله وحده دون انتظار مقابل."),
+            "rm_kinship" to ("مساندة الأقارب والأيتام والجيران" to "تفقّد عائلتك والأيتام والجيران المتعففين وقدّم لهم عوناً عملياً بكرامة.")
+        )
+    ),
+    AppLanguage.UR to RamadanLocaleBundle(
+        ui = RamadanUiStrings(
+            toggleTitle = "رمضان موڈ",
+            toggleDesc = "رمضان کے لیے روزہ، زکوٰۃ اور قرآنی فہرست فعال کریں۔",
+            badge = "رمضان موڈ",
+            onLabel = "فعال",
+            offLabel = "آن کریں",
+            sectionTitle = "رمضان چیک لسٹ",
+            sectionSub = "روزہ، قرآنی تدبر اور زکوٰۃ — براہِ راست قرآن پر مبنی۔",
+            filterRamadan = "رمضان",
+            catSiyam = "صیام",
+            catQuran = "قرآن",
+            catZakat = "زکوٰۃ",
+            quickCtaOn = "رمضان موڈ آن ہے — بند کرنے کے لیے ٹیپ کریں",
+            quickCtaOff = "رمضان کی تیاری کر رہے ہیں؟ صیام، زکوٰۃ اور قرآنی فہرست آن کریں",
+            verseTr = "رمضان کا مہینہ وہ ہے جس میں قرآن نازل کیا گیا، لوگوں کے لیے ہدایت۔",
+            verseRef = "سورۃ البقرہ 2:185"
+        ),
+        items = mapOf(
+            "rm_suhoor" to ("سحری اور خالص نیت" to "فجر سے پہلے بیدار ہوں، اطمینان سے پانی پییں اور متوازن غذا لیں۔"),
+            "rm_fast" to ("آج کا روزہ صبر اور وقار سے رکھیں" to "فجر سے غروب تک کھانے پینے سے رکیں اور دن کے کاموں میں سکون برقرار رکھیں۔"),
+            "rm_iftar" to ("غروب پر شکر اور اعتدال کے ساتھ افطار" to "بغیر اسراف اور رزق ضائع کیے سادگی سے پانی اور شکر کے ساتھ روزہ کھولیں۔"),
+            "rm_exemption" to ("قرآنی رخصتوں کا دیانتداری سے احترام" to "بیماری یا سفر میں اللہ کی دی گئی رخصت قبول کریں؛ بعد میں قضا یا مسکین کو کھانا دیں۔"),
+            "rm_quran" to ("قرآن پڑھیں اور غور و فکر (تدبر) کریں" to "ترجمے کے ساتھ کم از کم ایک صفحہ ٹھہر کر پڑھیں اور ایک عملی سبق نوٹ کریں۔"),
+            "rm_night_prayer" to ("رات کی پرسکون نماز اور ذکر" to "رات کی اسکرولنگ سے 15 منٹ نکال کر تلاوت، نماز اور خالص دعا کریں۔"),
+            "rm_guard_speech" to ("روزے میں زبان، غصہ اور اسکرین کی حفاظت" to "بحث، غیبت اور اشتعال انگیز مواد سے بھی روزہ رکھیں۔"),
+            "rm_qadr" to ("لیلۃ القدر کو خلوص کے ساتھ تلاش کریں" to "خصوصاً آخری راتوں میں خلفشار کم کریں، استغفار اور قرآن پر توجہ دیں۔"),
+            "rm_zakat_review" to ("مال کا جائزہ اور زکوٰۃ کا حساب" to "بچت اور اضافی آمدنی کا دیانتداری سے حساب لگا کر زکوٰۃ طے کریں۔"),
+            "rm_zakat_give" to ("خاموشی سے زکوٰۃ یا صدقہ ادا کریں" to "دکھاوے کے بغیر حقیقی مستحقین تک پاک صدقہ پہنچائیں۔"),
+            "rm_feed_needy" to ("ضرورت مند کو کھانا کھلائیں یا افطار شیئر کریں" to "محض اللہ کی رضا کے لیے کسی کے لیے کھانے یا افطار کا انتظام کریں۔"),
+            "rm_kinship" to ("رشتہ داروں، یتیموں اور پڑوسیوں کی مدد" to "اپنے خاندان اور سفید پوش پڑوسیوں کی عزت کے ساتھ عملی خبرگیری کریں۔")
+        )
+    ),
+    AppLanguage.FA to RamadanLocaleBundle(
+        ui = RamadanUiStrings(
+            toggleTitle = "حالت رمضان",
+            toggleDesc = "فهرست روزه، زکات و تدبر قرآنی ماه رمضان را فعال کنید.",
+            badge = "حالت رمضان",
+            onLabel = "فعال",
+            offLabel = "روشن کردن",
+            sectionTitle = "چک‌لیست رمضان",
+            sectionSub = "روزه، تدبر قرآن و زکات — بر پایه مستقیم قرآن کریم.",
+            filterRamadan = "رمضان",
+            catSiyam = "صیام",
+            catQuran = "قرآن",
+            catZakat = "زکات",
+            quickCtaOn = "حالت رمضان فعال است — برای خاموش کردن بزنید",
+            quickCtaOff = "آماده رمضان هستید؟ فهرست صیام، زکات و قرآن را روشن کنید",
+            verseTr = "ماه رمضان ماهی است که قرآن در آن نازل شده، هدایتی برای مردم.",
+            verseRef = "سوره بقره 2:185"
+        ),
+        items = mapOf(
+            "rm_suhoor" to ("سحری و نیت روشن پیش از فجر" to "پیش از سپیده‌دم بیدار شوید، آرام آب بنوشید و تغذیه متعادل داشته باشید."),
+            "rm_fast" to ("روزه امروز را با صبر و آرامش بگذارید" to "از فجر تا غروب از خوردن و آشامیدن پرهیز کنید و در کار روزانه آرام بمانید."),
+            "rm_iftar" to ("افطار با شکرگزاری و اعتدال" to "هنگام غروب بدون زیاده‌روی و اسراف، ساده با آب و سپاس افطار کنید."),
+            "rm_exemption" to ("رعایت صادقانه معافیت‌های رحمانی قرآن" to "در بیماری یا سفر از رحمت خدا بهره ببرید؛ قضا یا اطعام نیازمند را برنامه‌ریزی کنید."),
+            "rm_quran" to ("تلاوت و تدبر روزانه در قرآن" to "حتی یک صفحه را آرام با ترجمه بخوانید و یک نکته کاربردی برای امروز بنویسید."),
+            "rm_night_prayer" to ("نماز و یاد خدا در سکوت شب" to "۱۵ دقیقه از اسکرول شبانه را به تلاوت آرام، نماز و دعای خالصانه اختصاص دهید."),
+            "rm_guard_speech" to ("حفظ زبان، خشم و فضای مجازی در روزه" to "از بحث، غیبت و محتوای تنش‌زا هم روزه بگیرید و صبرتان را تقویت کنید."),
+            "rm_qadr" to ("جست‌وجوی خالصانه شب قدر" to "به‌ویژه در شب‌های پایانی حواس‌پرتی را کنار بگذارید و به قرآن و استغفار بپردازید."),
+            "rm_zakat_review" to ("بررسی دارایی و محاسبه زکات" to "پس‌انداز و مازاد درآمد را شفاف بررسی کنید تا زکاتتان دقیق باشد."),
+            "rm_zakat_give" to ("پرداخت آرام زکات یا صدقه" to "بخشش پاک را بی‌ریا و دور از نمایش به نیازمندان واقعی برسانید."),
+            "rm_feed_needy" to ("اطعام نیازمند یا تقسیم افطار" to "تنها برای رضای خدا وعده‌ای یا سبد غذایی با نیازمند تقسیم کنید."),
+            "rm_kinship" to ("حمایت از خویشان، ایتام و همسایگان" to "جویای حال خانواده و همسایگان نیازمند شوید و با عزت کمک عملی کنید.")
+        )
+    ),
+    AppLanguage.BN to RamadanLocaleBundle(
+        ui = RamadanUiStrings(
+            toggleTitle = "রমজান মোড",
+            toggleDesc = "সিয়াম (রোজা), যাকাত ও কুরআনভিত্তিক রমজান চেকলিস্ট চালু করুন।",
+            badge = "রমজান মোড",
+            onLabel = "চালু",
+            offLabel = "চালু করুন",
+            sectionTitle = "রমজান চেকলিস্ট",
+            sectionSub = "সিয়াম, কুরআন তাদাব্বুর ও যাকাত — সরাসরি কুরআনভিত্তিক।",
+            filterRamadan = "রমজান",
+            catSiyam = "সিয়াম",
+            catQuran = "কুরআন",
+            catZakat = "যাকাত",
+            quickCtaOn = "রমজান মোড চালু আছে — বন্ধ করতে ট্যাপ করুন",
+            quickCtaOff = "রমজানের প্রস্তুতি নিচ্ছেন? সিয়াম, যাকাত ও কুরআন চেকলিস্ট চালু করুন",
+            verseTr = "রমজান মাস, যাতে নাযিল করা হয়েছে কুরআন, মানুষের জন্য পথনির্দেশ।",
+            verseRef = "সূরা আল-বাকারা ২:১৮৫"
+        ),
+        items = mapOf(
+            "rm_suhoor" to ("সেহরি ও সুস্পষ্ট নিয়ত" to "ভোরের আগে জেগে উঠুন, শান্তভাবে পানি পান করুন এবং সুষম খাবার গ্রহণ করুন।"),
+            "rm_fast" to ("ধৈর্য ও প্রশান্তির সাথে আজকের রোজা পালন" to "ফজর থেকে সূর্যাস্ত পর্যন্ত পানাহার থেকে বিরত থাকুন এবং দৈনন্দিন কাজে শান্ত থাকুন।"),
+            "rm_iftar" to ("কৃতজ্ঞতা ও সংযমের সাথে ইফতার" to "অপচয় বা অতিভোজন ছাড়াই পানি ও শুকরিয়ার মাধ্যমে শান্তভাবে রোজা ভাঙুন।"),
+            "rm_exemption" to ("কুরআনের রহমতের ছাড় সততার সাথে মানা" to "অসুস্থতা বা সফরে রোজা না পারলে অপরাধবোধ ছাড়াই ছাড় নিন—পরে কাযা বা ফিদিয়া দিন।"),
+            "rm_quran" to ("কুরআন পাঠ ও গভীর চিন্তা (তাদাব্বুর)" to "অর্থসহ অন্তত এক পৃষ্ঠা ধীরে পড়ুন এবং আজ প্রয়োগের মতো একটি শিক্ষা লিখে রাখুন।"),
+            "rm_night_prayer" to ("রাতের নীরব নামাজ ও যিকির" to "রাতের স্ক্রলিং থেকে ১৫ মিনিট কমিয়ে শান্ত তিলাওয়াত, নামাজ ও আন্তরিক দোয়া করুন।"),
+            "rm_guard_speech" to ("রোজায় জিহ্বা, রাগ ও ডিজিটাল ফিড সংযম" to "তর্ক, গীবত ও উত্তেজক কনটেন্ট থেকেও বিরত থাকুন—ক্ষুধা যেন ধৈর্য বাড়ায়।"),
+            "rm_qadr" to ("একাগ্রতার সাথে লাইলাতুল কদর অনুসন্ধান" to "বিশেষ করে শেষ রাতগুলোতে বিভ্রান্তি কমিয়ে ক্ষমা চান এবং কুরআনে মনোযোগ দিন।"),
+            "rm_zakat_review" to ("সম্পদ পর্যালোচনা ও যাকাত হিসাব" to "সঞ্চয় ও অতিরিক্ত আয় স্বচ্ছভাবে হিসাব করে আপনার যাকাত নির্ধারণ করুন।"),
+            "rm_zakat_give" to ("নীরবে যাকাত বা দান প্রদান" to "প্রচার বা প্রশংসার আশা ছাড়াই প্রকৃত অভাবীদের কাছে পবিত্র দান পৌঁছে দিন।"),
+            "rm_feed_needy" to ("অভাবীকে খাওয়ানো বা ইফতার ভাগ করা" to "কোনো প্রতিদানের আশা ছাড়াই আল্লাহর সন্তুষ্টির জন্য খাবার বা ইফতার দিন।"),
+            "rm_kinship" to ("আত্মীয়, এতিম ও অসচ্ছল প্রতিবেশীদের সহায়তা" to "পরিবার ও নীরব প্রতিবেশীদের খোঁজ নিন এবং সম্মানের সাথে বাস্তব সহায়তা করুন।")
+        )
+    ),
+    AppLanguage.ID to RamadanLocaleBundle(
+        ui = RamadanUiStrings(
+            toggleTitle = "Mode Ramadan",
+            toggleDesc = "Aktifkan daftar puasa (siyam), zakat & refleksi Al-Qur'an Ramadan.",
+            badge = "Mode Ramadan",
+            onLabel = "Aktif",
+            offLabel = "Aktifkan",
+            sectionTitle = "Daftar Ramadan",
+            sectionSub = "Siyam, tadabbur Al-Qur'an & zakat — berlandaskan Al-Qur'an.",
+            filterRamadan = "Ramadan",
+            catSiyam = "Siyam",
+            catQuran = "Qur'an",
+            catZakat = "Zakat",
+            quickCtaOn = "Mode Ramadan aktif — ketuk untuk mematikan",
+            quickCtaOff = "Bersiap menyambut Ramadan? Aktifkan daftar siyam, zakat & Qur'an",
+            verseTr = "Bulan Ramadan yang di dalamnya diturunkan Al-Qur'an sebagai petunjuk bagi manusia.",
+            verseRef = "Surah Al-Baqarah 2:185"
+        ),
+        items = mapOf(
+            "rm_suhoor" to ("Sahur & niat yang jernih sebelum fajar" to "Bangun sebelum fajar, minum air secukupnya, dan makan bergizi agar tetap tenang."),
+            "rm_fast" to ("Menjalankan puasa (siyam) dengan sabar" to "Menahan makan dan minum dari fajar hingga senja sambil menjaga ketenangan diri."),
+            "rm_iftar" to ("Berbuka saat senja dengan syukur & secukupnya" to "Awali berbuka dengan air dan rasa syukur tanpa berlebihan atau membuang makanan."),
+            "rm_exemption" to ("Menghormati keringanan Al-Qur'an dengan jujur" to "Jika sakit, musafir, atau tak mampu, terima keringanan Allah dengan mengganti atau memberi makan."),
+            "rm_quran" to ("Membaca & merenungi Al-Qur'an (Tadabbur)" to "Baca minimal satu halaman perlahan dengan makna dan catat satu pesan untuk diterapkan."),
+            "rm_night_prayer" to ("Shalat malam & zikir yang tenang" to "Ganti 15 menit gulir layar malam dengan bacaan tenang, shalat, dan doa tulus."),
+            "rm_guard_speech" to ("Jaga lisan, emosi & layar saat berpuasa" to "Berpuasa juga dari debat, gibah, dan konten memancing amarah sepanjang hari."),
+            "rm_qadr" to ("Mencari Lailatul Qadar dengan khusyuk" to "Terutama di malam-malam akhir, kurangi distraksi, mohon ampun, dan perbanyak Al-Qur'an."),
+            "rm_zakat_review" to ("Meninjau harta & menghitung zakat" to "Periksa tabungan dan penghasilan lebih secara transparan agar zakat akurat."),
+            "rm_zakat_give" to ("Menunaikan zakat atau sedekah secara diam-diam" to "Salurkan bantuan kepada yang benar-benar berhak tanpa pamer atau mencari pujian."),
+            "rm_feed_needy" to ("Memberi makan dhuafa atau berbagi iftar" to "Bagikan makanan atau hidangan berbuka semata-mata karena Allah tanpa pamrih."),
+            "rm_kinship" to ("Membantu kerabat, yatim & tetangga kesulitan" to "Sapa keluarga dan tetangga yang membutuhkan serta beri bantuan nyata dengan hormat.")
+        )
+    ),
+    AppLanguage.MS to RamadanLocaleBundle(
+        ui = RamadanUiStrings(
+            toggleTitle = "Mod Ramadan",
+            toggleDesc = "Aktifkan senarai semak puasa (siyam), zakat & tadabbur al-Quran.",
+            badge = "Mod Ramadan",
+            onLabel = "Aktif",
+            offLabel = "Hidupkan",
+            sectionTitle = "Senarai Ramadan",
+            sectionSub = "Siyam, tadabbur al-Quran & zakat — berteraskan al-Quran.",
+            filterRamadan = "Ramadan",
+            catSiyam = "Siyam",
+            catQuran = "Quran",
+            catZakat = "Zakat",
+            quickCtaOn = "Mod Ramadan aktif — tekan untuk matikan",
+            quickCtaOff = "Bersedia untuk Ramadan? Hidupkan senarai siyam, zakat & al-Quran",
+            verseTr = "Bulan Ramadan yang padanya diturunkan al-Quran sebagai petunjuk bagi manusia.",
+            verseRef = "Surah Al-Baqarah 2:185"
+        ),
+        items = mapOf(
+            "rm_suhoor" to ("Sahur & niat yang jelas sebelum fajar" to "Bangun sebelum subuh, minum air secukupnya dan makan secara seimbang."),
+            "rm_fast" to ("Menunaikan puasa (siyam) dengan sabar" to "Menahan makan dan minum dari fajar hingga senja sambil menjaga ketenangan diri."),
+            "rm_iftar" to ("Berbuka pada waktu senja dengan kesyukuran" to "Mulakan dengan air dan kesyukuran tanpa membazir atau makan berlebihan."),
+            "rm_exemption" to ("Menghormati kelonggaran al-Quran dengan jujur" to "Jika sakit atau musafir, terima rahmat Allah dengan ganti puasa atau memberi makan fakir."),
+            "rm_quran" to ("Membaca & mentadabbur al-Quran" to "Baca sekurang-kurangnya satu halaman bersama makna dan amalkan satu pengajaran hari ini."),
+            "rm_night_prayer" to ("Solat malam & zikir yang tenang" to "Gantikan 15 minit skrol malam dengan bacaan al-Quran, solat dan doa ikhlas."),
+            "rm_guard_speech" to ("Jaga lidah, emosi & suapan digital" to "Berpuasa daripada pertengkaran, umpatan dan kandungan yang mencetuskan marah."),
+            "rm_qadr" to ("Mencari Lailatul Qadar dengan penuh ikhlas" to "Terutama pada malam-malam akhir, kurangkan gangguan, beristighfar dan dekatkan diri dengan al-Quran."),
+            "rm_zakat_review" to ("Menyemak harta & mengira zakat" to "Semak simpanan dan lebihan pendapatan secara telus agar zakat tepat."),
+            "rm_zakat_give" to ("Menunaikan zakat atau sedekah secara senyap" to "Salurkan sedekah kepada golongan memerlukan tanpa menunjuk-nunjuk."),
+            "rm_feed_needy" to ("Memberi makan golongan memerlukan atau berkongsi iftar" to "Sumbangkan makanan atau iftar semata-mata kerana Allah tanpa mengharap balasan."),
+            "rm_kinship" to ("Menyokong saudara, anak yatim & jiran" to "Bertanya khabar keluarga dan jiran yang susah serta hulurkan bantuan dengan penuh hormat.")
+        )
+    ),
+    AppLanguage.TR to RamadanLocaleBundle(
+        ui = RamadanUiStrings(
+            toggleTitle = "Ramazan Modu",
+            toggleDesc = "Oruç (sıyam), zekât ve Kur'an odaklı Ramazan listesini etkinleştir.",
+            badge = "Ramazan Modu",
+            onLabel = "Açık",
+            offLabel = "Aç",
+            sectionTitle = "Ramazan Kontrol Listesi",
+            sectionSub = "Sıyam, Kur'an tefekkürü ve zekât — doğrudan Kur'an temelli.",
+            filterRamadan = "Ramazan",
+            catSiyam = "Sıyam",
+            catQuran = "Kur'an",
+            catZakat = "Zekât",
+            quickCtaOn = "Ramazan Modu açık — kapatmak için dokun",
+            quickCtaOff = "Ramazan'a mı hazırlanıyorsun? Sıyam, zekât ve Kur'an listesini aç",
+            verseTr = "Ramazan ayı, insanlar için bir rehber olarak Kur'an'ın indirildiği aydır.",
+            verseRef = "Bakara Suresi 2:185"
+        ),
+        items = mapOf(
+            "rm_suhoor" to ("Sahur ve berrak niyet" to "Tan ağarmadan önce uyan, sakin şekilde su iç ve dengeli beslen."),
+            "rm_fast" to ("Bugünün orucunu (sıyam) sabırla tut" to "Fecirden gün batımına kadar yeme içmeden uzak dur ve günlük işlerde sakin kal."),
+            "rm_iftar" to ("İftarı şükür ve ölçülü şekilde aç" to "İsraf ve aşırılık olmadan su ve şükürle orucu sakin biçimde aç."),
+            "rm_exemption" to ("Kur'an'ın kolaylık ruhsatlarına dürüstçe uy" to "Hasta veya yolcuysan Allah'ın tanıdığı kolaylığı kabul et; kaza et veya bir muhtacı doyur."),
+            "rm_quran" to ("Kur'an oku ve tefekkür et (Tedebbür)" to "Anlamıyla birlikte en az bir sayfa yavaşça oku ve uygulayacağın tek bir mesaj not et."),
+            "rm_night_prayer" to ("Gece namazı ve sessiz zikir" to "Gece ekrana bakmaktan 15 dakika ayırıp sakin tilavet, namaz ve içten dua et."),
+            "rm_guard_speech" to ("Oruçken dili, öfkeyi ve ekranı koru" to "Tartışma, dedikodu ve öfke uyandıran içeriklerden de uzak dur."),
+            "rm_qadr" to ("Kadir Gecesi'ni samimiyetle ara" to "Özellikle son gecelerde dikkati dağıtan şeyleri azalt, af dile ve Kur'an'a yönel."),
+            "rm_zakat_review" to ("Malı gözden geçir ve zekâtı hesapla" to "Birikim ve fazla gelirini şeffaf biçimde inceleyip zekâtını doğru hesapla."),
+            "rm_zakat_give" to ("Zekât veya sadakayı sessizce ver" to "Gösterişten uzak durarak gerçek ihtiyaç sahiplerine destek ol."),
+            "rm_feed_needy" to ("Bir ihtiyaç sahibini doyur veya iftar paylaş" to "Karşılık beklemeden yalnızca Allah rızası için yemek veya iftar ikram et."),
+            "rm_kinship" to ("Akraba, yetim ve komşulara destek ol" to "Aile büyüklerini ve zorlanan komşularını yokla, onurlu biçimde pratik yardım sun.")
+        )
+    ),
+    AppLanguage.PS to RamadanLocaleBundle(
+        ui = RamadanUiStrings(
+            toggleTitle = "د روژې حالت",
+            toggleDesc = "د صیام، زکات او قرآني تدبر ځانګړی لېست فعال کړئ.",
+            badge = "رمضان",
+            onLabel = "فعال",
+            offLabel = "چالانول",
+            sectionTitle = "د رمضان چیک لېست",
+            sectionSub = "صیام، قرآني تدبر او زکات — نېغ په نېغه د قرآن پر بنسټ.",
+            filterRamadan = "رمضان",
+            catSiyam = "صیام",
+            catQuran = "قرآن",
+            catZakat = "زکات",
+            quickCtaOn = "د روژې حالت فعال دی — د بندولو لپاره کېکاږئ",
+            quickCtaOff = "روژې ته چمتو کېږئ؟ د صیام، زکات او قرآن لېست چالان کړئ",
+            verseTr = "د رمضان میاشت هغه ده چې قرآن پکې د خلکو د لارښوونې لپاره نازل شوی.",
+            verseRef = "سوره البقره ۲:۱۸۵"
+        ),
+        items = mapOf(
+            "rm_suhoor" to ("پېشلمی او روښانه نیت" to "له سهاره مخکې راپاڅئ، ارامې اوبه وڅښئ او متوازن خواړه وخورئ."),
+            "rm_fast" to ("د نن روژه په صبر سره نیول" to "له سهاره تر ماښامه له خوړو او څښلو ډډه وکړئ او ارام پاتې شئ."),
+            "rm_iftar" to ("په ماښام کې په شکر او اعتدال روژه ماتی" to "بې له اسرافه په اوبو او شکر سره ساده روژه ماته کړئ."),
+            "rm_exemption" to ("د قرآني رخصتونو رښتینی درناوی" to "د ناروغۍ یا سفر په صورت کې د الله رحمت ومنئ؛ قضا یا اړمن ته خواړه ورکړئ."),
+            "rm_quran" to ("قرآن لوستل او تدبر کول" to "لږ تر لږه یوه پاڼه له معنا سره ورو ولولئ او یو عملي پیغام ولیکئ."),
+            "rm_night_prayer" to ("د شپې ارام لمونځ او ذکر" to "د شپې له سکرین ۱۵ دقیقې سپما کړئ او په تلاوت، لمونځ او دعا یې تېرې کړئ."),
+            "rm_guard_speech" to ("په روژه کې ژبه، غوسه او سکرین ساتل" to "له شخړو، غیبت او پاروونکو مطالبو هم روژه ونیسئ."),
+            "rm_qadr" to ("د قدر شپه په اخلاص لټول" to "په ځانګړي ډول وروستیو شپو کې بښنه وغواړئ او قرآن ته پام وکړئ."),
+            "rm_zakat_review" to ("شتمني کتل او د زکات حساب" to "سپما په شفاف ډول وڅېړئ چې زکات مو دقیق شي."),
+            "rm_zakat_give" to ("په پټه زکات یا صدقه ورکول" to "له ریا پرته ریښتینو اړمنو ته مرسته ورسوئ."),
+            "rm_feed_needy" to ("اړمن ته خواړه یا روژه ماتی ورکول" to "یوازې د الله لپاره خواړه شریک کړئ بې له دې چې بدله وغواړئ."),
+            "rm_kinship" to ("د خپلوانو، یتیمانو او ګاونډیانو مرسته" to "له کورنۍ او اړمنو ګاونډیانو سره په عزت عملي مرسته وکړئ.")
+        )
+    ),
+    AppLanguage.UZ to RamadanLocaleBundle(
+        ui = RamadanUiStrings(
+            toggleTitle = "Ramazon rejimi",
+            toggleDesc = "Ro'za (siyom), zakot va Qur'on tafakkuri ro'yxatini yoqing.",
+            badge = "Ramazon",
+            onLabel = "Yoqilgan",
+            offLabel = "Yoqish",
+            sectionTitle = "Ramazon ro'yxati",
+            sectionSub = "Siyom, Qur'on tadabburi va zakot — Qur'on asosida.",
+            filterRamadan = "Ramazon",
+            catSiyam = "Siyom",
+            catQuran = "Qur'on",
+            catZakat = "Zakot",
+            quickCtaOn = "Ramazon rejimi yoqilgan — o'chirish uchun bosing",
+            quickCtaOff = "Ramazonga tayyorgarlik? Siyom, zakot va Qur'on ro'yxatini yoqing",
+            verseTr = "Ramazon oyi — unda odamlar uchun hidoyat bo'lgan Qur'on nozil qilingan.",
+            verseRef = "Baqara surasi 2:185"
+        ),
+        items = mapOf(
+            "rm_suhoor" to ("Saharlik va tiniq niyat" to "Tongdan oldin uyg'onib, xotirjam suv iching va muvozanatli ovqatlaning."),
+            "rm_fast" to ("Bugungi ro'zani sabr bilan tutish" to "Tongdan quyosh botguncha yeb-ichishdan tiyiling va xotirjam bo'ling."),
+            "rm_iftar" to ("Shomda shukur va me'yor bilan iftor" to "Isrofsiz, oddiy suv va shukronalik bilan og'iz oching."),
+            "rm_exemption" to ("Qur'on yengilliklarini halol hurmat qilish" to "Kasallik yoki safarda ruxsatni qabul qiling: qazo tuting yoki muhtojni to'ydiring."),
+            "rm_quran" to ("Qur'on o'qish va tadabbur qilish" to "Hech bo'lmasa bir sahifani ma'nosi bilan o'qib, bir amaliy saboq yozing."),
+            "rm_night_prayer" to ("Tungi sokin namoz va zikr" to "15 daqiqa tungi ekrandan voz kechib, tilovat, namoz va samimiy duo qiling."),
+            "rm_guard_speech" to ("Ro'zada til, g'azab va ekranni asrash" to "Tortishuv, g'iybat va g'azab qo'zg'atuvchi kontentdan ham tiyiling."),
+            "rm_qadr" to ("Qadr kechasini ixlos bilan izlash" to "Ayniqsa oxirgi kechalarda chalg'ituvchilarni kamaytirib, Qur'onga yuzlaning."),
+            "rm_zakat_review" to ("Mulkni tekshirish va zakotni hisoblash" to "Jamg'arma va ortiqcha daromadni shaffof ko'rib chiqib zakotni aniqlang."),
+            "rm_zakat_give" to ("Zakot yoki sadaqani yashirincha berish" to "Maqtanmasdan haqiqiy muhtojlarga ko'mak yuboring."),
+            "rm_feed_needy" to ("Muhtojni to'ydirish yoki iftor ulashish" to "Hech narsa kutmasdan faqat Alloh roziligi uchun taom ulashing."),
+            "rm_kinship" to ("Qarindosh, yetim va qo'shnilarni qo'llash" to "Oila va qiynalgan qo'shnilardan hol so'rab, munosib amaliy yordam bering.")
+        )
+    )
+)

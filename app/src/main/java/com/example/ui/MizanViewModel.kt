@@ -635,4 +635,41 @@ class MizanViewModel(
             _isSettingsBusy.value = false
         }
     }
+
+    fun toggleRamadanMode(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setRamadanMode(enabled)
+                .onSuccess {
+                    _snackbarMessage.value = if (enabled) {
+                        "Ramadan Mode enabled — Siyam, Zakat & Quranic checklist active."
+                    } else {
+                        "Ramadan Mode turned off."
+                    }
+                }
+                .onFailure { err ->
+                    _snackbarMessage.value = "Could not update Ramadan Mode: ${err.localizedMessage ?: "error"}"
+                }
+        }
+    }
+
+    fun toggleRamadanItem(plan: DailyPlan, itemId: String) {
+        val hydrated = DailyChecklistCatalog.ensureChecklist(plan)
+        val target = hydrated.ramadanItems.firstOrNull { it.id == itemId } ?: return
+        val newDone = !target.done
+        val updated = hydrated.ramadanItems.map {
+            if (it.id == itemId) it.copy(done = newDone) else it
+        }
+        val delta = if (newDone) DailyChecklistCatalog.RAMADAN_ITEM_REWARD_PCT else -DailyChecklistCatalog.RAMADAN_ITEM_REWARD_PCT
+        viewModelScope.launch {
+            repository.saveRamadanChecklistUpdate(plan.dateKey, updated, delta)
+                .onSuccess {
+                    if (newDone) {
+                        _snackbarMessage.value = "Ramadan deed logged. +${DailyChecklistCatalog.RAMADAN_ITEM_REWARD_PCT}% Journey."
+                    }
+                }
+                .onFailure { err ->
+                    _snackbarMessage.value = "Could not update Ramadan item: ${err.localizedMessage ?: "error"}"
+                }
+        }
+    }
 }
