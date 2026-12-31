@@ -268,42 +268,55 @@ async function initFirebase() {
     "You are Elwazn, a calm, clear, practical daily Quranic accountability and lifestyle coach for modern Muslims. Derive all ethical, spiritual, and lifestyle guidance strictly from the direct text and universal principles of the Quran. Never cite Hadith, classical dogma, or invent extra prohibitions (for example, the Quran prohibits taking/charging usury, not paying it in ordinary modern financial systems). Use concrete modern-day examples and short, practical, non-lecturing sentences.";
 
   if (effectiveConfig.apiKey && effectiveConfig.projectId) {
-    try {
-      if (RECAPTCHA_SITE_KEY && effectiveConfig.appId) {
-        const { initializeAppCheck, ReCaptchaEnterpriseProvider } = await import(
-          "https://www.gstatic.com/firebasejs/12.1.0/firebase-app-check.js"
-        );
-        initializeAppCheck(app, {
-          provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
-          isTokenAutoRefreshEnabled: true
-        });
-      }
-      const { getAI, getGenerativeModel, GoogleAIBackend } = await import(
-        "https://www.gstatic.com/firebasejs/12.1.0/firebase-ai.js"
-      );
-      const ai = getAI(app, { backend: new GoogleAIBackend() });
-      webAiModel = getGenerativeModel(ai, {
-        model: "gemini-4-hydrogen",
-        systemInstruction: ADVISOR_SYSTEM_INSTRUCTION
-      });
-      webAiFallbackModel = getGenerativeModel(ai, {
-        model: "gemini-3.5-flash-lite",
-        systemInstruction: ADVISOR_SYSTEM_INSTRUCTION
-      });
-      webAiInitError = "";
-    } catch (err) {
+    if (!effectiveConfig.appId) {
       webAiModel = null;
       webAiFallbackModel = null;
-      webAiInitError = err?.message || "Could not initialize Elwazn AI on web.";
+      webAiInitError =
+        "To turn on free-tier Gemini replies on Web, add your Firebase Web App appId (from Firebase Console → Project settings → Your apps → Add app </>) to web/firebase-config.js. Your question is still saved and synced with the Elwazn Android app.";
+    } else {
+      try {
+        if (RECAPTCHA_SITE_KEY) {
+          const { initializeAppCheck, ReCaptchaEnterpriseProvider } = await import(
+            "https://www.gstatic.com/firebasejs/12.1.0/firebase-app-check.js"
+          );
+          initializeAppCheck(app, {
+            provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
+            isTokenAutoRefreshEnabled: true
+          });
+        }
+        const { getAI, getGenerativeModel, GoogleAIBackend } = await import(
+          "https://www.gstatic.com/firebasejs/12.1.0/firebase-ai.js"
+        );
+        const ai = getAI(app, { backend: new GoogleAIBackend() });
+        // Free-tier-first: gemini-3.5-flash-lite requires no billing and maximizes free quota.
+        webAiModel = getGenerativeModel(ai, {
+          model: "gemini-3.5-flash-lite",
+          systemInstruction: ADVISOR_SYSTEM_INSTRUCTION,
+          generationConfig: { maxOutputTokens: 1024 }
+        });
+        webAiFallbackModel = getGenerativeModel(ai, {
+          model: "gemini-4-hydrogen",
+          systemInstruction: ADVISOR_SYSTEM_INSTRUCTION,
+          generationConfig: { maxOutputTokens: 1024 }
+        });
+        webAiInitError = "";
+      } catch (err) {
+        webAiModel = null;
+        webAiFallbackModel = null;
+        const rawMsg = String(err?.message || "");
+        webAiInitError = rawMsg.includes("no-app-id")
+          ? "To turn on free-tier Gemini replies on Web, add your Firebase Web App appId to web/firebase-config.js. Your question is still saved and synced with the Elwazn Android app."
+          : rawMsg || "Could not initialize Elwazn AI on web.";
+      }
     }
   }
 
   document.getElementById("settings-db-id").textContent = FIRESTORE_DATABASE_ID;
   document.getElementById("advisor-ai-note").textContent = webAiModel
-    ? (RECAPTCHA_SITE_KEY && effectiveConfig.appId
-        ? "Live AI Advisor connected with App Check and synced with Elwazn mobile."
-        : "Connected to Firebase AI Logic (if requests return 403/App Check, add your Web App appId & RECAPTCHA_SITE_KEY in web/firebase-config.js).")
-    : (webAiInitError || "Add your Firebase Web App appId (and RECAPTCHA_SITE_KEY if App Check is enforced) in web/firebase-config.js.");
+    ? (RECAPTCHA_SITE_KEY
+        ? "Free-tier Gemini AI Advisor connected with App Check and synced with Elwazn mobile."
+        : "Free-tier Gemini AI Advisor connected via Firebase AI Logic (add RECAPTCHA_SITE_KEY if App Check is enforced).")
+    : (webAiInitError || "Add your Firebase Web App appId in web/firebase-config.js to enable Web AI replies.");
 
   onAuthStateChanged(auth, async (user) => {
     teardownListeners();
@@ -1165,14 +1178,26 @@ async function buildResetPlan() {
   const broken = plan.mustAvoids.filter((a) => a.done);
   const missedPrayers = plan.prayers.filter((p) => !p.done);
   if (!webAiModel) {
-    showToast("Add RECAPTCHA_SITE_KEY in web/firebase-config.js for AI Reset Plans on web, or generate on Elwazn mobile.");
+    showToast(
+      webAiInitError ||
+        "Add your Firebase Web App appId in web/firebase-config.js for AI Reset Plans on web, or generate on Elwazn mobile."
+    );
     return;
   }
   state.resetLoading = true;
   renderToday();
   try {
     const prompt = `Respond as strict JSON with keys "summary" (string, 2 short sentences citing a Quran verse like Surah 11:114 or 39:53) and "focusSteps" (array of 4 short practical modern-day guardrail strings). Broken Must-Avoid boundaries: ${broken.map((b) => b.title).join("; ") || "multiple boundaries"}. Missed prayers: ${missedPrayers.map((p) => p.name).join(", ") || "none"}. Strictly Quran-only, zero Hadith, modern examples.`;
-    const result = await webAiModel.generateContent(prompt);
+    let result;
+    try {
+      result = await webAiModel.generateContent(prompt);
+    } catch (primaryErr) {
+      if (webAiFallbackModel && isTransientWebAiError(primaryErr)) {
+        result = await webAiFallbackModel.generateContent(prompt);
+      } else {
+        throw primaryErr;
+      }
+    }
     const rawText = (result.response.text() || "").replace(/```json|```/g, "").trim();
     const parsed = JSON.parse(rawText);
     const summary = String(parsed.summary || "").slice(0, 1100);
@@ -1693,11 +1718,14 @@ function setAdvisorStatus(msg, isError = false) {
 
 function describeAdvisorError(err) {
   const msg = String(err?.message || err?.code || "").toLowerCase();
+  if (msg.includes("no-app-id")) {
+    return "Add your Firebase Web App appId in web/firebase-config.js to enable free-tier Web AI replies, or ask from the Elwazn Android app.";
+  }
   if (msg.includes("app check") || msg.includes("appcheck") || msg.includes("403") || msg.includes("permission")) {
     return "Web AI verification failed (App Check / HTTP 403). Add your Firebase Web App appId and RECAPTCHA_SITE_KEY in web/firebase-config.js, or ask from the Elwazn Android app.";
   }
   if (msg.includes("429") || msg.includes("quota") || msg.includes("rate limit")) {
-    return "Elwazn is briefly busy right now. Please wait a moment and try again.";
+    return "Free-tier quota is briefly busy right now. Please wait a minute and try again (no charges apply on the Spark free plan).";
   }
   if (msg.includes("network") || msg.includes("offline") || msg.includes("failed to fetch")) {
     return "Please check your internet connection and try again.";
@@ -1785,10 +1813,19 @@ async function generateWebAdvisorReply(history, question) {
   throw lastErr || new Error("Could not reach Elwazn right now.");
 }
 
+let lastAdvisorSentAt = 0;
+const ADVISOR_COOLDOWN_MS = 4000;
+
 async function sendAdvisorQuestion(rawText) {
   if (!state.user || advisorThinking) return;
+  const now = Date.now();
+  if (now - lastAdvisorSentAt < ADVISOR_COOLDOWN_MS) {
+    setAdvisorStatus("Please wait a moment before sending another question.", false);
+    return;
+  }
   const text = String(rawText || "").trim().slice(0, 1000);
   if (!text) return;
+  lastAdvisorSentAt = now;
   const uid = state.user.uid;
   const sendBtn = document.getElementById("btn-send-advisor");
   const priorHistory = buildAdvisorChatHistory(state.messages);
@@ -1808,7 +1845,7 @@ async function sendAdvisorQuestion(rawText) {
     if (!webAiModel) {
       setAdvisorStatus(
         webAiInitError ||
-          "Web AI is not configured yet. Add your Firebase Web App appId (and RECAPTCHA_SITE_KEY if App Check is enforced) in web/firebase-config.js, or view the reply on the Elwazn Android app.",
+          "To turn on free-tier Gemini replies on Web, add your Firebase Web App appId in web/firebase-config.js. Your question is saved and synced with the Elwazn Android app.",
         true
       );
       return;

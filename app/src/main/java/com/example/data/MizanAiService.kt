@@ -171,8 +171,10 @@ class MizanAiService {
     private val insightPrimary by lazy { jsonModel(PRIMARY_MODEL, ThinkingLevel.LOW, insightSchema) }
     private val insightFallback by lazy { jsonModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL, insightSchema) }
 
-    private val advisorPrimary by lazy { jsonModel(PRIMARY_MODEL, ThinkingLevel.LOW, advisorSchema) }
-    private val advisorFallback by lazy { jsonModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL, advisorSchema) }
+    // Ask Elwazn uses gemini-3.5-flash-lite first (fastest, highest free-tier quota, no billing required)
+    // with automatic failover to gemini-4-hydrogen (also free-tier eligible).
+    private val advisorPrimary by lazy { jsonModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL, advisorSchema) }
+    private val advisorFallback by lazy { jsonModel(PRIMARY_MODEL, ThinkingLevel.LOW, advisorSchema) }
 
     private val resetPrimary by lazy { jsonModel(PRIMARY_MODEL, ThinkingLevel.LOW, resetSchema, maxTokens = 6144) }
     private val resetFallback by lazy { jsonModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL, resetSchema, maxTokens = 6144) }

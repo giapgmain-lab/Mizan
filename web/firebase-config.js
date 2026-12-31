@@ -13,6 +13,8 @@ export const firebaseConfig = {
 export const FIRESTORE_DATABASE_ID =
   "ai-studio-android-mizan-a7717c6d-68e7-4011-956e-a1dc79b2954f";
 
-// Optional: register a Web App in Firebase Console (to get appId) and set a reCAPTCHA Enterprise site key
-// to enable direct AI Advisor & Reset Plan generation from the web browser.
+// Required for Web Ask Elwazn / AI Reset Plans (free-tier Gemini via Firebase AI Logic):
+// In Firebase Console -> Project "gen-lang-client-0559334770" -> Project settings -> Your apps
+// -> click "Add app (</>)" -> copy the Web appId (format: "1:256880387806:web:...").
+// Only set RECAPTCHA_SITE_KEY if App Check is enforced for Web.
 export const RECAPTCHA_SITE_KEY = "";
