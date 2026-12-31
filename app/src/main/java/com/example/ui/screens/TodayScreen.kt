@@ -71,7 +71,10 @@ import com.example.data.MicroTask
 import com.example.data.PillarType
 import com.example.data.UserProfile
 import com.example.i18n.AppStrings
+import com.example.i18n.ChecklistI18n
+import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
+import com.example.i18n.VerseSection
 import com.example.ui.AiActionState
 import com.example.ui.components.AnimatedCompletionRing
 import com.example.ui.components.CalmingLoadingCard
@@ -80,7 +83,9 @@ import com.example.ui.components.MustAvoidChecklistCard
 import com.example.ui.components.MustDoChecklistCard
 import com.example.ui.components.PillarChip
 import com.example.ui.components.PrayerChecklistCard
+import com.example.ui.components.DykVerseCard
 import com.example.ui.components.QuietErrorBanner
+import com.example.ui.components.QuranicVerseBanner
 import com.example.ui.components.ResetPlanBanner
 import com.example.ui.components.VersePill
 import java.util.Calendar
@@ -125,7 +130,9 @@ fun TodayScreen(
     onClearAdaptError: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val lang = LocalAppLanguage.current
     val strings = LocalAppStrings.current
+    val ui = ChecklistI18n.ui(lang)
     val haptic = LocalHapticFeedback.current
     var selectedFilter by remember { mutableStateOf(ChecklistFilter.ALL) }
     var expandedId by remember { mutableStateOf<String?>(null) }
@@ -263,7 +270,7 @@ fun TodayScreen(
                                             modifier = Modifier.size(14.dp)
                                         )
                                     },
-                                    label = "${profile.totalPenalties} Resets",
+                                    label = "${profile.totalPenalties} ${ui.resetsLabel}",
                                     containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
                                     contentColor = MaterialTheme.colorScheme.error
                                 )
@@ -309,7 +316,7 @@ fun TodayScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = if (score.penaltyPoints > 0L) "-${score.penaltyPoints}% pen." else strings.todayWord,
+                                    text = if (score.penaltyPoints > 0L) "-${score.penaltyPoints}% ${ui.penAbbr}" else strings.todayWord,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (score.penaltyPoints > 0L) {
                                         MaterialTheme.colorScheme.error
@@ -337,9 +344,9 @@ fun TodayScreen(
                             )
                             Text(
                                 text = if (score.avoidBrokenCount == 0) {
-                                    "Boundaries clear: ${score.avoidTotal}/${score.avoidTotal} protected"
+                                    "${ui.boundariesClear} ${score.avoidTotal}/${score.avoidTotal}"
                                 } else {
-                                    "${strings.slipsWord}: ${score.avoidBrokenCount} (reset at ${DailyChecklistCatalog.MUST_AVOID_RESET_THRESHOLD})"
+                                    "${strings.slipsWord}: ${score.avoidBrokenCount} (${ui.resetAtLabel} ${DailyChecklistCatalog.MUST_AVOID_RESET_THRESHOLD})"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (score.avoidBrokenCount > 0) {
@@ -362,11 +369,15 @@ fun TodayScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text("Adapt Focus Actions", style = MaterialTheme.typography.labelMedium)
+                                Text(ui.adaptFocus, style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
                 }
+            }
+
+            item {
+                QuranicVerseBanner(section = VerseSection.TODAY)
             }
 
             if (showResetBanner && hydratedPlan != null) {
@@ -404,16 +415,16 @@ fun TodayScreen(
 
             if (hydratedPlan == null) {
                 item {
-                    CalmingLoadingCard("Preparing your daily Quranic checklist...")
+                    CalmingLoadingCard(ui.preparing)
                 }
             } else {
                 // 1. Mandatory Daily Prayers
                 if (selectedFilter == ChecklistFilter.ALL || selectedFilter == ChecklistFilter.PRAYERS) {
                     item {
                         ChecklistSectionHeader(
-                            title = "Mandatory Prayers",
-                            subtitle = "${score.prayersDone}/${score.prayersTotal} prayed",
-                            badge = "+${DailyChecklistCatalog.PRAYER_REWARD_PCT}% each"
+                            title = ui.secPrayers,
+                            subtitle = "${score.prayersDone}/${score.prayersTotal} ${ui.prayed}",
+                            badge = "+${DailyChecklistCatalog.PRAYER_REWARD_PCT}% ${ui.each}"
                         )
                     }
                     item {
@@ -433,13 +444,13 @@ fun TodayScreen(
                 if (selectedFilter == ChecklistFilter.ALL || selectedFilter == ChecklistFilter.MUST_AVOID) {
                     item {
                         ChecklistSectionHeader(
-                            title = "Did I break any Must-Avoid?",
+                            title = ui.secAvoid,
                             subtitle = if (score.avoidBrokenCount == 0) {
-                                "Tap only if you crossed a boundary today"
+                                ui.tapBoundary
                             } else {
-                                "${score.avoidBrokenCount} crossed • ${DailyChecklistCatalog.MUST_AVOID_RESET_THRESHOLD}+ triggers Reset Plan"
+                                "${score.avoidBrokenCount} • ${DailyChecklistCatalog.MUST_AVOID_RESET_THRESHOLD}+ ${ui.triggersReset}"
                             },
-                            badge = "-${DailyChecklistCatalog.AVOID_SLIP_PENALTY_PCT}% slip",
+                            badge = "-${DailyChecklistCatalog.AVOID_SLIP_PENALTY_PCT}% ${ui.slip}",
                             isWarning = true
                         )
                     }
@@ -460,9 +471,9 @@ fun TodayScreen(
                 if (selectedFilter == ChecklistFilter.ALL || selectedFilter == ChecklistFilter.MUST_DO) {
                     item {
                         ChecklistSectionHeader(
-                            title = "Daily Must-Do Checklist",
-                            subtitle = "${score.mustDosDone}/${score.mustDosTotal} fulfilled",
-                            badge = "+${DailyChecklistCatalog.MUST_DO_REWARD_PCT}% each"
+                            title = ui.secMustDo,
+                            subtitle = "${score.mustDosDone}/${score.mustDosTotal} ${ui.done}",
+                            badge = "+${DailyChecklistCatalog.MUST_DO_REWARD_PCT}% ${ui.each}"
                         )
                     }
                     items(items = mustDos, key = { "do_${it.id}" }) { item ->
@@ -482,7 +493,7 @@ fun TodayScreen(
                 if (selectedFilter == ChecklistFilter.ALL && tasks.isNotEmpty()) {
                     if (adaptState is AiActionState.Loading) {
                         item {
-                            CalmingLoadingCard("Adjusting remaining focus actions...")
+                            CalmingLoadingCard(ui.adjusting)
                         }
                     }
                     if (adaptState is AiActionState.Error) {
@@ -495,9 +506,9 @@ fun TodayScreen(
                     }
                     item {
                         ChecklistSectionHeader(
-                            title = if (showResetBanner) "Recovery Focus Actions" else "Today's Focus Actions",
-                            subtitle = "${tasks.count { it.done }}/${tasks.size} done",
-                            badge = "+2% each"
+                            title = if (showResetBanner) ui.secRecovery else ui.secFocus,
+                            subtitle = "${tasks.count { it.done }}/${tasks.size} ${ui.done}",
+                            badge = "+2% ${ui.each}"
                         )
                     }
                     items(items = tasks, key = { "task_${it.id}" }) { task ->
@@ -512,6 +523,10 @@ fun TodayScreen(
                         )
                     }
                 }
+            }
+
+            item {
+                DykVerseCard()
             }
 
             item {
@@ -544,21 +559,21 @@ fun TodayScreen(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "How's your bandwidth today?",
+                        text = ui.adaptTitle,
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 Text(
-                    text = "Mandatory prayers and Must-Avoid boundaries stay fixed. Elwazn adjusts only your extra focus actions.",
+                    text = ui.adaptSub,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 EnergyLevel.entries.forEach { level ->
                     val desc = when (level) {
-                        EnergyLevel.LOW -> "Essential reset steps when energy is low."
-                        EnergyLevel.STEADY -> "Balanced, practical daily commitments."
-                        EnergyLevel.ENERGIZED -> "Focused sprints for extra momentum."
+                        EnergyLevel.LOW -> ui.lowDesc
+                        EnergyLevel.STEADY -> ui.steadyDesc
+                        EnergyLevel.ENERGIZED -> ui.energizedDesc
                     }
                     Surface(
                         onClick = {
@@ -599,7 +614,7 @@ fun TodayScreen(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Keep current actions")
+                    Text(ui.keepActions)
                 }
             }
         }
@@ -690,6 +705,9 @@ private fun FocusTaskCard(
     onToggleExpand: () -> Unit,
     onToggleDone: () -> Unit
 ) {
+    val lang = LocalAppLanguage.current
+    val loc = ChecklistI18n.task(task.id, task.title, task.takeaway, lang)
+    val ui = ChecklistI18n.ui(lang)
     val pillar = PillarType.fromKey(task.pillar)
     val bgColor by animateColorAsState(
         targetValue = if (task.done) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
@@ -732,7 +750,7 @@ private fun FocusTaskCard(
                 ) {
                     Icon(
                         imageVector = if (task.done) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
-                        contentDescription = if (task.done) "Mark incomplete" else "Mark complete",
+                        contentDescription = if (task.done) "${ui.done}: ${loc.title}" else loc.title,
                         tint = if (task.done) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.outline,
                         modifier = Modifier
@@ -748,7 +766,7 @@ private fun FocusTaskCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = task.title,
+                        text = loc.title,
                         style = MaterialTheme.typography.titleSmall,
                         color = if (task.done) MaterialTheme.colorScheme.onSurfaceVariant
                         else MaterialTheme.colorScheme.onSurface,
@@ -760,7 +778,7 @@ private fun FocusTaskCard(
 
                 Icon(
                     imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    contentDescription = if (expanded) "Collapse insight" else "Expand insight",
+                    contentDescription = if (expanded) "Collapse" else "Expand",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .padding(end = 6.dp)
@@ -775,9 +793,9 @@ private fun FocusTaskCard(
                         .padding(start = 54.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (task.takeaway.isNotBlank()) {
+                    if (loc.takeaway.isNotBlank()) {
                         Text(
-                            text = task.takeaway,
+                            text = loc.takeaway,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

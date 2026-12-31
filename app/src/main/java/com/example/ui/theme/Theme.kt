@@ -10,6 +10,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.i18n.AppLanguage
+import com.example.i18n.LocalAppLanguage
 
 val MizanShapes = Shapes(
     small = RoundedCornerShape(12.dp),
@@ -90,6 +92,7 @@ private fun darkSchemeFor(primary: Color, primaryContainer: Color): ColorScheme 
 fun MizanTheme(
     themeId: String = "sage",
     darkTheme: Boolean = isSystemInDarkTheme(),
+    language: AppLanguage = LocalAppLanguage.current,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) {
@@ -110,7 +113,7 @@ fun MizanTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = MizanTypography,
+        typography = typographyForLanguage(language),
         shapes = MizanShapes,
         content = content
     )

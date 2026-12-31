@@ -48,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.data.PillarType
+import com.example.i18n.ChecklistI18n
+import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.PillarBalanceColor
 import com.example.ui.theme.PillarFinanceColor
@@ -76,6 +78,7 @@ fun PillarChip(
     pillar: PillarType,
     modifier: Modifier = Modifier
 ) {
+    val lang = LocalAppLanguage.current
     val accent = pillarColor(pillar)
     Surface(
         modifier = modifier,
@@ -94,7 +97,7 @@ fun PillarChip(
                 modifier = Modifier.size(14.dp)
             )
             Text(
-                text = pillar.shortLabel,
+                text = ChecklistI18n.pillarShort(pillar.name, lang),
                 style = MaterialTheme.typography.labelSmall,
                 color = accent,
                 fontWeight = FontWeight.SemiBold

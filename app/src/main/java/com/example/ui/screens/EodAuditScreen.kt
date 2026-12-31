@@ -55,10 +55,14 @@ import com.example.data.DailyPlan
 import com.example.data.EnergyLevel
 import com.example.data.EodAudit
 import com.example.data.EodBreakdown
+import com.example.i18n.ChecklistI18n
+import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
+import com.example.i18n.VerseSection
 import com.example.ui.AiActionState
 import com.example.ui.components.CalmingLoadingCard
 import com.example.ui.components.QuietErrorBanner
+import com.example.ui.components.QuranicVerseBanner
 
 @Composable
 fun EodAuditScreen(
@@ -70,6 +74,8 @@ fun EodAuditScreen(
     onSaveAudit: (EnergyLevel, String, EodBreakdown) -> Unit,
     onClearError: () -> Unit
 ) {
+    val lang = LocalAppLanguage.current
+    val ui = ChecklistI18n.ui(lang)
     val strings = LocalAppStrings.current
     var selectedMood by remember(todayAudit?.mood) {
         mutableStateOf(EnergyLevel.fromRaw(todayAudit?.mood ?: todayPlan?.energyLevel))
@@ -121,6 +127,10 @@ fun EodAuditScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+
+            item {
+                QuranicVerseBanner(section = VerseSection.AUDIT)
             }
 
             // Accountability Checklist Summary
@@ -184,8 +194,9 @@ fun EodAuditScreen(
                                 )
                             }
                             brokenAvoids.forEach { item ->
+                                val loc = ChecklistI18n.mustAvoid(item.id, item.title, item.modernExample, item.resetTip, lang)
                                 Text(
-                                    text = "• ${item.title}",
+                                    text = "• ${loc.title}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer
                                 )
@@ -212,12 +223,12 @@ fun EodAuditScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Today's Focus Actions",
+                                text = ui.secFocus,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${completed.size} done • ${missed.size} left",
+                                text = "${completed.size}/${tasks.size} ${ui.done}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
@@ -226,12 +237,13 @@ fun EodAuditScreen(
 
                         if (tasks.isEmpty()) {
                             Text(
-                                text = "Your daily focus actions will appear here once loaded.",
+                                text = ui.preparing,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else {
                             tasks.forEach { task ->
+                                val loc = ChecklistI18n.task(task.id, task.title, task.takeaway, lang)
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -244,7 +256,7 @@ fun EodAuditScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = task.title,
+                                        text = loc.title,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = if (task.done) MaterialTheme.colorScheme.onSurface
                                         else MaterialTheme.colorScheme.onSurfaceVariant

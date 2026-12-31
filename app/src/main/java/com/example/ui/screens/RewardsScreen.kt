@@ -45,7 +45,9 @@ import androidx.compose.ui.unit.dp
 import com.example.data.MizanCatalog
 import com.example.data.UserProfile
 import com.example.i18n.LocalAppStrings
+import com.example.i18n.VerseSection
 import com.example.ui.components.MasterJourneyBar
+import com.example.ui.components.QuranicVerseBanner
 
 private fun badgeIcon(key: String): ImageVector = when (key) {
     "spark" -> Icons.Outlined.AutoAwesome
@@ -90,6 +92,10 @@ fun RewardsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+
+            item {
+                QuranicVerseBanner(section = VerseSection.REWARDS)
             }
 
             item {

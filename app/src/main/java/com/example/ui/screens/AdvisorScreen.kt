@@ -58,8 +58,10 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.AdvisorMessage
 import com.example.i18n.LocalAppStrings
+import com.example.i18n.VerseSection
 import com.example.ui.AiActionState
 import com.example.ui.components.QuietErrorBanner
+import com.example.ui.components.QuranicVerseBanner
 
 @Composable
 fun AdvisorScreen(
@@ -102,6 +104,10 @@ fun AdvisorScreen(
                 .fillMaxSize()
                 .widthIn(max = 640.dp)
         ) {
+            QuranicVerseBanner(
+                section = VerseSection.ADVISOR,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+            )
             // Header with subtle artwork
             Box(
                 modifier = Modifier

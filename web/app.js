@@ -45,7 +45,20 @@ import {
   defaultPrayers,
   ensureChecklist
 } from "./checklist-catalog.js";
-import { DO_YOU_KNOW_VERSES, SECTION_VERSES } from "./verses.js";
+import {
+  DO_YOU_KNOW_VERSES,
+  getDykVerse,
+  getSectionVerse
+} from "./verses.js";
+import {
+  localizeChecklistUi,
+  localizeEnergyLabel,
+  localizeMustAvoidItem,
+  localizeMustDoItem,
+  localizePillarLabel,
+  localizePrayerItem,
+  localizeTaskItem
+} from "./checklist-i18n.js";
 import {
   LANGUAGES,
   applyDocumentLanguage,
@@ -582,10 +595,13 @@ function renderToday() {
   resetBanner.classList.toggle("hidden", !resetActive);
   if (resetActive && plan) {
     document.getElementById("reset-banner-sub").textContent =
-      `Accountability setback applied (-${score.penaltyPoints}% today). Focus on stopping the triggers below.`;
+      `${localizeChecklistUi("reset_sub", "Accountability setback applied. Focus on stopping the triggers below.", state.lang)} (-${score.penaltyPoints}%)`;
     const chipRow = document.getElementById("reset-broken-chips");
     clear(chipRow);
-    brokenAvoids.forEach((a) => chipRow.appendChild(el("span", "reset-chip", a.title)));
+    brokenAvoids.forEach((a) => {
+      const la = localizeMustAvoidItem(a, state.lang);
+      chipRow.appendChild(el("span", "reset-chip", la.title));
+    });
 
     const planBox = document.getElementById("reset-plan-box");
     const hasSummary = Boolean(plan.resetPlanSummary);
@@ -617,13 +633,23 @@ function renderToday() {
   const sections = document.getElementById("today-checklist-sections");
   clear(sections);
   if (!plan) {
-    sections.appendChild(el("p", "muted", "Preparing your daily Quranic checklist..."));
+    sections.appendChild(
+      el("p", "muted", localizeChecklistUi("preparing", "Preparing your daily Quranic checklist...", state.lang))
+    );
     return;
   }
 
-  const energyLabel = energy.charAt(0) + energy.slice(1).toLowerCase();
+  const energyLabel = localizeEnergyLabel(
+    energy,
+    energy.charAt(0) + energy.slice(1).toLowerCase(),
+    state.lang
+  );
   if (!rawPlan) {
-    const syncNote = el("p", "section-sub", "Syncing your account checklist — you can start checking actions right away.");
+    const syncNote = el(
+      "p",
+      "section-sub",
+      localizeChecklistUi("syncing_note", "Syncing your account checklist — you can start checking actions right away.", state.lang)
+    );
     sections.appendChild(syncNote);
   }
 
@@ -636,7 +662,8 @@ function renderToday() {
         `+${FOCUS_ACTION_REWARD_PCT}% ${tr("each_word", "each")}`
       )
     );
-    tasks.forEach((task) => {
+    tasks.forEach((rawTask) => {
+      const task = localizeTaskItem(rawTask, state.lang);
       const meta = pillarMeta(task.pillar);
       const card = el("div", `task-card${task.done ? " done" : ""}`);
       const row = el("div", "task-row");
@@ -644,7 +671,7 @@ function renderToday() {
       checkBtn.type = "button";
       checkBtn.setAttribute(
         "aria-label",
-        task.done ? `Mark focus action undone: ${task.title}` : `Mark focus action complete: ${task.title}`
+        task.done ? `${tr("done_word", "Done")}: ${task.title}` : task.title
       );
       checkBtn.setAttribute("aria-pressed", task.done ? "true" : "false");
       checkBtn.addEventListener("click", () => toggleTask(plan, task.id));
@@ -655,7 +682,7 @@ function renderToday() {
         renderToday();
       });
       main.appendChild(el("p", "task-title", task.title));
-      const tag = el("span", "pillar-tag", meta.short);
+      const tag = el("span", "pillar-tag", localizePillarLabel(meta.id, meta.short, state.lang));
       tag.style.color = meta.color;
       main.appendChild(tag);
 
@@ -682,12 +709,13 @@ function renderToday() {
       makeSectionHeader(tr("sec_prayers", "Mandatory Prayers"), `${score.prayersDone}/${score.prayersTotal} ${tr("prayed_word", "Prayed")}`, `+${PRAYER_REWARD_PCT}% ${tr("each_word", "each")}`)
     );
     const pCard = el("div", `prayer-card${score.prayersDone === score.prayersTotal && score.prayersTotal > 0 ? " complete" : ""}`);
-    prayers.forEach((p) => {
+    prayers.forEach((rawP) => {
+      const p = localizePrayerItem(rawP, state.lang);
       const wrap = el("div", "prayer-row");
       const row = el("div", "task-row");
       const checkBtn = el("button", `task-check${p.done ? " checked" : ""}`, p.done ? "✓" : "");
       checkBtn.type = "button";
-      checkBtn.setAttribute("aria-label", p.done ? `${p.name} completed` : `Mark ${p.name} prayed`);
+      checkBtn.setAttribute("aria-label", p.done ? `${p.name} ${tr("prayed_word", "Prayed")}` : p.name);
       checkBtn.addEventListener("click", () => togglePrayer(plan, p.id));
 
       const main = el("div", "task-main");
@@ -725,7 +753,9 @@ function renderToday() {
         true
       )
     );
-    mustAvoids.forEach((item) => {
+    const resetPrefix = localizeChecklistUi("reset_step", "Reset step:", state.lang);
+    mustAvoids.forEach((rawItem) => {
+      const item = localizeMustAvoidItem(rawItem, state.lang);
       const broken = Boolean(item.done);
       const card = el("div", `avoid-card${broken ? " broken" : ""}`);
       const row = el("div", "task-row");
@@ -733,7 +763,7 @@ function renderToday() {
 
       const checkBtn = el("button", `avoid-check${broken ? " broken" : ""}`, broken ? "!" : "○");
       checkBtn.type = "button";
-      checkBtn.setAttribute("aria-label", broken ? `Clear slip: ${item.title}` : `Mark crossed: ${item.title}`);
+      checkBtn.setAttribute("aria-label", broken ? `${tr("clear_word", "Clear")}: ${item.title}` : `${tr("slip_word", "Slip")}: ${item.title}`);
       checkBtn.addEventListener("click", () => toggleMustAvoid(plan, item.id));
 
       const main = el("div", "task-main");
@@ -754,7 +784,7 @@ function renderToday() {
 
       if (state.expandedId === item.id || broken) {
         const detail = el("div", "task-detail");
-        if (item.resetTip) detail.appendChild(el("div", "reset-tip-box", item.resetTip));
+        if (item.resetTip) detail.appendChild(el("div", "reset-tip-box", `${resetPrefix} ${item.resetTip}`));
         if (item.verseRef) detail.appendChild(el("span", "verse-pill", item.verseRef));
         card.appendChild(detail);
       }
@@ -767,13 +797,14 @@ function renderToday() {
     sections.appendChild(
       makeSectionHeader(tr("sec_mustdo", "Daily Must-Do Checklist"), `${score.mustDosDone}/${score.mustDosTotal} ${tr("done_word", "Done")}`, `+${MUST_DO_REWARD_PCT}% ${tr("each_word", "each")}`)
     );
-    mustDos.forEach((item) => {
+    mustDos.forEach((rawItem) => {
+      const item = localizeMustDoItem(rawItem, state.lang);
       const meta = pillarMeta(item.pillar);
       const card = el("div", `task-card${item.done ? " done" : ""}`);
       const row = el("div", "task-row");
       const checkBtn = el("button", `task-check${item.done ? " checked" : ""}`, item.done ? "✓" : "");
       checkBtn.type = "button";
-      checkBtn.setAttribute("aria-label", item.done ? "Mark undone" : "Mark fulfilled");
+      checkBtn.setAttribute("aria-label", item.done ? `${tr("done_word", "Done")}: ${item.title}` : item.title);
       checkBtn.addEventListener("click", () => toggleMustDo(plan, item.id));
 
       const main = el("div", "task-main");
@@ -782,7 +813,7 @@ function renderToday() {
         renderToday();
       });
       main.appendChild(el("p", "task-title", item.title));
-      const tag = el("span", "pillar-tag", meta.short);
+      const tag = el("span", "pillar-tag", localizePillarLabel(meta.id, meta.short, state.lang));
       tag.style.color = meta.color;
       main.appendChild(tag);
 
@@ -1134,20 +1165,22 @@ function renderAudit() {
   slipsBox.classList.toggle("hidden", brokenAvoids.length === 0);
   if (brokenAvoids.length > 0) {
     document.getElementById("audit-slips-title").textContent = penaltyApplied
-      ? `Reset Penalty Triggered (${brokenAvoids.length} Must-Avoid slips)`
-      : "Must-Avoid Slips Logged Today";
+      ? `${tr("reset_active", "Reset Active")} (${brokenAvoids.length} ${tr("slip_word", "Slip")})`
+      : tr("sec_avoid", "Must-Avoid Slips Logged Today");
     const list = document.getElementById("audit-slips-list");
     clear(list);
-    brokenAvoids.forEach((b) => list.appendChild(el("li", "", b.title)));
+    brokenAvoids.forEach((b) => list.appendChild(el("li", "", localizeMustAvoidItem(b, state.lang).title)));
   }
 
   const tasks = plan ? plan.tasks : [];
   const doneCount = tasks.filter((t) => Boolean(t.done)).length;
   const leftCount = tasks.length - doneCount;
-  document.getElementById("audit-snapshot-count").textContent = `${doneCount} done • ${leftCount} left`;
+  document.getElementById("audit-snapshot-count").textContent =
+    `${doneCount}/${tasks.length} ${localizeChecklistUi("done_left", "done • left", state.lang)} (${leftCount})`;
   const snap = document.getElementById("audit-task-snapshot");
   clear(snap);
-  tasks.forEach((t) => {
+  tasks.forEach((rawT) => {
+    const t = localizeTaskItem(rawT, state.lang);
     const row = el("div", "snapshot-row");
     row.appendChild(el("span", t.done ? "accent-text" : "muted", t.done ? "●" : "○"));
     row.appendChild(el("span", t.done ? "" : "muted", t.title));
@@ -1290,7 +1323,7 @@ function renderProgress() {
     const pct = matches.length ? Math.round((matches.filter((t) => t.done).length * 100) / matches.length) : 0;
     const row = el("div", "pillar-bar-row");
     const meta = el("div", "pillar-bar-meta");
-    meta.appendChild(el("span", "", pillar.label));
+    meta.appendChild(el("span", "", localizePillarLabel(pillar.id, pillar.label, state.lang)));
     const val = el("strong", "", `${pct}%`);
     val.style.color = pillar.color;
     meta.appendChild(val);
@@ -1414,7 +1447,7 @@ function renderRewards() {
       (b.id === "3_day_momentum" && Number(state.profile?.currentStreak ?? 0) >= 3) ||
       (b.id === "mizan_balanced" && pct >= 50);
     const card = el("div", `badge-card${unlocked ? " unlocked" : ""}`);
-    card.appendChild(el("strong", "", unlocked ? b.title : `Locked • ${b.title}`));
+    card.appendChild(el("strong", "", unlocked ? b.title : `${localizeChecklistUi("locked", "Locked", state.lang)} • ${b.title}`));
     card.appendChild(el("p", "muted small-label", b.desc));
     grid.appendChild(card);
   });
@@ -1429,7 +1462,7 @@ function renderRewards() {
     swatch.style.background = t.swatch;
     const copy = el("div");
     copy.appendChild(el("strong", "", t.name));
-    copy.appendChild(el("p", "muted small-label", unlocked ? t.subtitle : `Unlocks at ${t.min}% Master Journey`));
+    copy.appendChild(el("p", "muted small-label", unlocked ? t.subtitle : `${localizeChecklistUi("unlocks_at", "Unlocks at", state.lang)} ${t.min}%`));
     row.append(swatch, copy);
     if (unlocked) {
       row.addEventListener("click", () => selectTheme(t.id));
@@ -1731,7 +1764,7 @@ function setDykEnabled(enabled) {
 
 function renderSectionVerses() {
   document.querySelectorAll("[data-verse-slot]").forEach((slot) => {
-    const verse = SECTION_VERSES[slot.dataset.verseSlot];
+    const verse = getSectionVerse(slot.dataset.verseSlot, state.lang);
     if (!verse) return;
     clear(slot);
 
@@ -1742,11 +1775,11 @@ function renderSectionVerses() {
     const ar = el("p", "calligraphy sv-arabic", verse.arabic);
     ar.setAttribute("lang", "ar");
     ar.setAttribute("dir", "rtl");
-    const tr = el("p", "sv-translation", `“${verse.translation}”`);
+    const trNode = el("p", "sv-translation", `“${verse.translation}”`);
     const meta = el("div", "sv-meta");
     meta.appendChild(el("span", "sv-ref", verse.ref));
     meta.appendChild(el("span", "sv-note", verse.note));
-    body.append(ar, tr, meta);
+    body.append(ar, trNode, meta);
 
     slot.append(ornament, body);
   });
@@ -1779,15 +1812,20 @@ function updateDykPauseButton() {
   if (bar) bar.classList.toggle("paused", dykPaused);
 }
 
-function showRandomDykVerse(force = false) {
-  const popup = document.getElementById("dyk-verse-popup");
-  if (!popup || !state.user) return;
-  if (!force && (!isDykEnabled() || dykPaused)) return;
-  const verse = DO_YOU_KNOW_VERSES[pickRandomDykIndex()];
+function renderDykVerseContent(index) {
+  const verse = getDykVerse(index, state.lang);
+  if (!verse) return;
   document.getElementById("dyk-ref").textContent = verse.ref;
   document.getElementById("dyk-arabic").textContent = verse.arabic;
   document.getElementById("dyk-translation").textContent = `“${verse.translation}”`;
   document.getElementById("dyk-insight").textContent = verse.insight;
+}
+
+function showRandomDykVerse(force = false) {
+  const popup = document.getElementById("dyk-verse-popup");
+  if (!popup || !state.user) return;
+  if (!force && (!isDykEnabled() || dykPaused)) return;
+  renderDykVerseContent(pickRandomDykIndex());
   popup.classList.remove("hidden");
   popup.classList.remove("dyk-enter");
   void popup.offsetWidth;
@@ -2103,6 +2141,11 @@ function applyAppLanguage(code, persist = true) {
     : tr("auth_toggle_up", "Create account");
 
   updateDykPauseButton();
+  renderSectionVerses();
+  const dykPopup = document.getElementById("dyk-verse-popup");
+  if (dykPopup && !dykPopup.classList.contains("hidden") && dykLastIndex >= 0) {
+    renderDykVerseContent(dykLastIndex);
+  }
   renderAll();
 }
 

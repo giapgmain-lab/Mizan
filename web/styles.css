@@ -2917,11 +2917,148 @@ html {
   }
 }
 
-/* RTL Layout Mirroring for Arabic, Urdu, Persian & Pashto */
-[dir="rtl"] body {
-  font-family: "Amiri", "Plus Jakarta Sans", Tahoma, sans-serif;
+/* Stunning Per-Script Editorial Typography */
+html[lang="bn"] body {
+  font-family: "Hind Siliguri", "Plus Jakarta Sans", sans-serif;
+  line-height: 1.68;
+}
+html[lang="bn"] .display-serif,
+html[lang="bn"] .serif,
+html[lang="bn"] h1,
+html[lang="bn"] h2,
+html[lang="bn"] h3,
+html[lang="bn"] .sv-translation,
+html[lang="bn"] .dyk-translation {
+  font-family: "Noto Serif Bengali", "Hind Siliguri", Georgia, serif;
+  line-height: 1.48;
+  font-style: normal;
+}
+html[lang="bn"] .task-title,
+html[lang="bn"] .section-head h3,
+html[lang="bn"] .lp-nav-links a,
+html[lang="bn"] .btn,
+html[lang="bn"] .chip {
+  font-family: "Hind Siliguri", sans-serif;
+  letter-spacing: 0;
 }
 
+html[lang="ar"] body,
+html[lang="fa"] body,
+html[lang="ps"] body {
+  font-family: "Vazirmatn", "Plus Jakarta Sans", Tahoma, sans-serif;
+  line-height: 1.72;
+}
+html[lang="ar"] .display-serif,
+html[lang="ar"] .serif,
+html[lang="ar"] h1,
+html[lang="ar"] h2,
+html[lang="ar"] .sv-translation,
+html[lang="ar"] .dyk-translation,
+html[lang="fa"] .display-serif,
+html[lang="fa"] .serif,
+html[lang="fa"] h1,
+html[lang="fa"] h2,
+html[lang="fa"] .sv-translation,
+html[lang="fa"] .dyk-translation,
+html[lang="ps"] .display-serif,
+html[lang="ps"] .serif,
+html[lang="ps"] h1,
+html[lang="ps"] h2,
+html[lang="ps"] .sv-translation,
+html[lang="ps"] .dyk-translation {
+  font-family: "Amiri", "Vazirmatn", serif;
+  line-height: 1.85;
+  font-style: normal;
+}
+
+html[lang="ur"] body {
+  font-family: "Vazirmatn", "Noto Nastaliq Urdu", sans-serif;
+  line-height: 1.8;
+}
+html[lang="ur"] .display-serif,
+html[lang="ur"] .serif,
+html[lang="ur"] h1,
+html[lang="ur"] h2,
+html[lang="ur"] .sv-translation,
+html[lang="ur"] .dyk-translation {
+  font-family: "Noto Nastaliq Urdu", "Amiri", serif;
+  line-height: 2.1;
+  font-style: normal;
+}
+
+html[lang="hi"] body {
+  font-family: "Hind", "Plus Jakarta Sans", sans-serif;
+  line-height: 1.68;
+}
+html[lang="hi"] .display-serif,
+html[lang="hi"] .serif,
+html[lang="hi"] h1,
+html[lang="hi"] h2,
+html[lang="hi"] .sv-translation,
+html[lang="hi"] .dyk-translation {
+  font-family: "Noto Serif Devanagari", "Hind", serif;
+  line-height: 1.5;
+  font-style: normal;
+}
+
+html[lang="ta"] body {
+  font-family: "Hind Madurai", "Plus Jakarta Sans", sans-serif;
+  line-height: 1.72;
+}
+html[lang="ta"] .display-serif,
+html[lang="ta"] .serif,
+html[lang="ta"] h1,
+html[lang="ta"] h2,
+html[lang="ta"] .sv-translation,
+html[lang="ta"] .dyk-translation {
+  font-family: "Noto Serif Tamil", "Hind Madurai", serif;
+  line-height: 1.55;
+  font-style: normal;
+}
+
+html[lang="zh"] body {
+  font-family: "Noto Sans SC", "Plus Jakarta Sans", sans-serif;
+  line-height: 1.7;
+}
+html[lang="zh"] .display-serif,
+html[lang="zh"] .serif,
+html[lang="zh"] h1,
+html[lang="zh"] h2,
+html[lang="zh"] .sv-translation,
+html[lang="zh"] .dyk-translation {
+  font-family: "Noto Serif SC", "Noto Sans SC", serif;
+  line-height: 1.55;
+  font-style: normal;
+}
+
+html[lang="ru"] body {
+  font-family: "Noto Sans", "Plus Jakarta Sans", sans-serif;
+}
+html[lang="ru"] .display-serif,
+html[lang="ru"] .serif,
+html[lang="ru"] h1,
+html[lang="ru"] h2,
+html[lang="ru"] .sv-translation,
+html[lang="ru"] .dyk-translation {
+  font-family: "Noto Serif", Georgia, serif;
+}
+
+/* Always keep Quranic Arabic script in crisp classical Amiri calligraphy */
+.calligraphy,
+.sv-arabic,
+.dyk-arabic,
+.lp-brand-ar,
+[lang="ar"].calligraphy {
+  font-family: "Amiri", "Traditional Arabic", serif !important;
+}
+
+/* Keep select option menus readable in the user's script */
+.lang-select,
+.lang-select option {
+  font-family: "Plus Jakarta Sans", "Hind Siliguri", "Vazirmatn", "Hind", "Hind Madurai", "Noto Sans SC", "Noto Sans", sans-serif;
+}
+
+/* RTL Layout Mirroring for Arabic, Urdu, Persian & Pashto */
 [dir="rtl"] .sidebar {
   border-right: none;
   border-left: 1px solid rgba(223, 186, 105, 0.22);

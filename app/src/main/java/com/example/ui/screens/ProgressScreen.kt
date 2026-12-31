@@ -51,9 +51,13 @@ import com.example.data.DailyPlan
 import com.example.data.DateKeys
 import com.example.data.PatternInsight
 import com.example.data.PillarType
+import com.example.i18n.ChecklistI18n
+import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
+import com.example.i18n.VerseSection
 import com.example.ui.AiActionState
 import com.example.ui.components.QuietErrorBanner
+import com.example.ui.components.QuranicVerseBanner
 import com.example.ui.components.pillarColor
 
 @Composable
@@ -64,6 +68,7 @@ fun ProgressScreen(
     onGenerateInsight: (Boolean) -> Unit,
     onClearInsightError: () -> Unit
 ) {
+    val lang = LocalAppLanguage.current
     val strings = LocalAppStrings.current
     var isMonthly by remember { mutableStateOf(false) }
     val filteredPlans = remember(plans, isMonthly) {
@@ -129,6 +134,10 @@ fun ProgressScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+
+            item {
+                QuranicVerseBanner(section = VerseSection.PROGRESS)
             }
 
             item {
@@ -282,7 +291,7 @@ fun ProgressScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = pillar.label,
+                                        text = ChecklistI18n.pillarShort(pillar.name, lang),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )

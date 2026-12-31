@@ -1,5 +1,9 @@
-// Verified Quranic verses (Arabic calligraphy, English meaning, and concise modern reflection)
+// Verified Quranic verses (Arabic calligraphy, localized meaning across 20 languages, and concise modern reflection)
 // Strictly grounded in direct Quranic text for Elwazn authenticated sections and 1-minute "Do you know?" cards.
+import { VERSES_I18N_A } from "./verses-i18n-a.js";
+import { VERSES_I18N_B } from "./verses-i18n-b.js";
+
+const VERSES_I18N = { ...VERSES_I18N_A, ...VERSES_I18N_B };
 
 export const SECTION_VERSES = {
   today: {
@@ -144,3 +148,27 @@ export const DO_YOU_KNOW_VERSES = [
     insight: "Simple, sustainable daily habits outlast guilt-driven extremes."
   }
 ];
+
+export function getSectionVerse(slot, lang = "en") {
+  const base = SECTION_VERSES[slot];
+  if (!base) return null;
+  const localized = VERSES_I18N[lang]?.section?.[slot];
+  if (!localized) return base;
+  return {
+    ...base,
+    translation: localized[0] || base.translation,
+    note: localized[1] || base.note
+  };
+}
+
+export function getDykVerse(index, lang = "en") {
+  const safeIdx = Math.max(0, Math.min(DO_YOU_KNOW_VERSES.length - 1, Number(index) || 0));
+  const base = DO_YOU_KNOW_VERSES[safeIdx];
+  const localized = VERSES_I18N[lang]?.dyk?.[safeIdx];
+  if (!localized) return base;
+  return {
+    ...base,
+    translation: localized[0] || base.translation,
+    insight: localized[1] || base.insight
+  };
+}

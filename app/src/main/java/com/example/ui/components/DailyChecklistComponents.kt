@@ -55,6 +55,8 @@ import com.example.data.ChecklistItem
 import com.example.data.DailyChecklistCatalog
 import com.example.data.PillarType
 import com.example.data.PrayerCheckItem
+import com.example.i18n.ChecklistI18n
+import com.example.i18n.LocalAppLanguage
 import com.example.ui.AiActionState
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -69,6 +71,8 @@ fun ResetPlanBanner(
     onClearResetError: () -> Unit,
     onExitResetMode: () -> Unit
 ) {
+    val lang = LocalAppLanguage.current
+    val ui = ChecklistI18n.ui(lang)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -91,7 +95,7 @@ fun ResetPlanBanner(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Warning,
-                        contentDescription = "Reset Mode active",
+                        contentDescription = ui.resetPlanActive,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier
                             .padding(8.dp)
@@ -100,13 +104,13 @@ fun ResetPlanBanner(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Reset Plan Active",
+                        text = ui.resetPlanActive,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Accountability setback applied (-${penaltyPoints}% today). Focus on stopping the triggers below.",
+                        text = "${ui.resetSub} (-${penaltyPoints}%)",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
                     )
@@ -119,12 +123,13 @@ fun ResetPlanBanner(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     brokenAvoids.forEach { item ->
+                        val loc = ChecklistI18n.mustAvoid(item.id, item.title, item.modernExample, item.resetTip, lang)
                         Surface(
                             shape = RoundedCornerShape(999.dp),
                             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
                         ) {
                             Text(
-                                text = item.title,
+                                text = loc.title,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.error,
                                 fontWeight = FontWeight.SemiBold,
@@ -152,7 +157,7 @@ fun ResetPlanBanner(
                         if (resetFocusItems.isNotEmpty()) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             Text(
-                                text = "Priority Guardrails",
+                                text = ui.priorityGuardrails,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.error,
                                 fontWeight = FontWeight.SemiBold
@@ -183,7 +188,7 @@ fun ResetPlanBanner(
             }
 
             if (resetState is AiActionState.Loading) {
-                CalmingLoadingCard("Building your focused Quranic Reset Plan...")
+                CalmingLoadingCard(ui.buildingReset)
             }
 
             if (resetState is AiActionState.Error) {
@@ -218,7 +223,7 @@ fun ResetPlanBanner(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (resetPlanSummary.isBlank()) "Build Reset Plan" else "Refresh Reset Plan",
+                        text = if (resetPlanSummary.isBlank()) ui.buildReset else ui.refreshReset,
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -229,7 +234,7 @@ fun ResetPlanBanner(
                         modifier = Modifier.testTag("exit_reset_mode_button")
                     ) {
                         Text(
-                            text = "Exit Reset",
+                            text = ui.exitReset,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
                     }
@@ -288,6 +293,9 @@ private fun PrayerRow(
     onToggleExpand: () -> Unit,
     onToggleDone: () -> Unit
 ) {
+    val lang = LocalAppLanguage.current
+    val ui = ChecklistI18n.ui(lang)
+    val loc = ChecklistI18n.prayer(prayer.id, prayer.name, prayer.windowLabel, prayer.modernTip, lang)
     val checkScale by animateFloatAsState(
         targetValue = if (prayer.done) 1.08f else 1f,
         animationSpec = spring(dampingRatio = 0.55f),
@@ -315,7 +323,7 @@ private fun PrayerRow(
             ) {
                 Icon(
                     imageVector = if (prayer.done) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
-                    contentDescription = if (prayer.done) "${prayer.name} completed" else "Mark ${prayer.name} prayed",
+                    contentDescription = if (prayer.done) "${loc.name} ${ui.prayed}" else loc.name,
                     tint = if (prayer.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                     modifier = Modifier
                         .size(26.dp)
@@ -329,13 +337,13 @@ private fun PrayerRow(
                     .padding(horizontal = 6.dp)
             ) {
                 Text(
-                    text = prayer.name,
+                    text = loc.name,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = prayer.windowLabel,
+                    text = loc.windowLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -350,7 +358,7 @@ private fun PrayerRow(
                 }
             ) {
                 Text(
-                    text = if (prayer.done) "Prayed" else "+${DailyChecklistCatalog.PRAYER_REWARD_PCT}%",
+                    text = if (prayer.done) ui.prayed else "+${DailyChecklistCatalog.PRAYER_REWARD_PCT}%",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (prayer.done) {
                         MaterialTheme.colorScheme.onPrimaryContainer
@@ -364,7 +372,7 @@ private fun PrayerRow(
 
             Icon(
                 imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                contentDescription = if (expanded) "Collapse tip" else "Expand tip",
+                contentDescription = if (expanded) "Collapse" else "Expand",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .padding(horizontal = 6.dp)
@@ -379,9 +387,9 @@ private fun PrayerRow(
                     .padding(start = 54.dp, end = 12.dp, bottom = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                if (prayer.modernTip.isNotBlank()) {
+                if (loc.modernTip.isNotBlank()) {
                     Text(
-                        text = prayer.modernTip,
+                        text = loc.modernTip,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -401,6 +409,9 @@ fun MustDoChecklistCard(
     onToggleExpand: () -> Unit,
     onToggleDone: () -> Unit
 ) {
+    val lang = LocalAppLanguage.current
+    val ui = ChecklistI18n.ui(lang)
+    val loc = ChecklistI18n.mustDo(item.id, item.title, item.modernExample, lang)
     val bgColor by animateColorAsState(
         targetValue = if (item.done) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.36f)
@@ -448,7 +459,7 @@ fun MustDoChecklistCard(
                 ) {
                     Icon(
                         imageVector = if (item.done) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
-                        contentDescription = if (item.done) "Mark obligation undone" else "Mark obligation done",
+                        contentDescription = if (item.done) "${ui.done}: ${loc.title}" else loc.title,
                         tint = if (item.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                         modifier = Modifier
                             .size(26.dp)
@@ -463,7 +474,7 @@ fun MustDoChecklistCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = item.title,
+                        text = loc.title,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold
@@ -474,7 +485,7 @@ fun MustDoChecklistCard(
                     ) {
                         PillarChip(pillar = PillarType.fromKey(item.pillar))
                         Text(
-                            text = if (item.done) "Done" else "+${DailyChecklistCatalog.MUST_DO_REWARD_PCT}%",
+                            text = if (item.done) ui.done else "+${DailyChecklistCatalog.MUST_DO_REWARD_PCT}%",
                             style = MaterialTheme.typography.labelSmall,
                             color = if (item.done) {
                                 MaterialTheme.colorScheme.primary
@@ -488,7 +499,7 @@ fun MustDoChecklistCard(
 
                 Icon(
                     imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    contentDescription = if (expanded) "Collapse example" else "Expand example",
+                    contentDescription = if (expanded) "Collapse" else "Expand",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .padding(end = 6.dp)
@@ -503,9 +514,9 @@ fun MustDoChecklistCard(
                         .padding(start = 54.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (item.modernExample.isNotBlank()) {
+                    if (loc.modernExample.isNotBlank()) {
                         Text(
-                            text = item.modernExample,
+                            text = loc.modernExample,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -526,6 +537,9 @@ fun MustAvoidChecklistCard(
     onToggleExpand: () -> Unit,
     onToggleBroken: () -> Unit
 ) {
+    val lang = LocalAppLanguage.current
+    val ui = ChecklistI18n.ui(lang)
+    val loc = ChecklistI18n.mustAvoid(item.id, item.title, item.modernExample, item.resetTip, lang)
     val isBroken = item.done
     val bgColor by animateColorAsState(
         targetValue = if (isBroken) {
@@ -569,11 +583,7 @@ fun MustAvoidChecklistCard(
                 ) {
                     Icon(
                         imageVector = if (isBroken) Icons.Filled.Warning else Icons.Outlined.WarningAmber,
-                        contentDescription = if (isBroken) {
-                            "Marked as slipped: ${item.title}. Tap to clear."
-                        } else {
-                            "Tap if you crossed: ${item.title}"
-                        },
+                        contentDescription = if (isBroken) "${ui.clear}: ${loc.title}" else "${ui.slip}: ${loc.title}",
                         tint = if (isBroken) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(25.dp)
                     )
@@ -591,7 +601,7 @@ fun MustAvoidChecklistCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = item.title,
+                            text = loc.title,
                             style = MaterialTheme.typography.titleSmall,
                             color = if (isBroken) {
                                 MaterialTheme.colorScheme.onErrorContainer
@@ -612,9 +622,9 @@ fun MustAvoidChecklistCard(
                         ) {
                             Text(
                                 text = if (isBroken) {
-                                    "Slip -${DailyChecklistCatalog.AVOID_SLIP_PENALTY_PCT}%"
+                                    "${ui.slip} -${DailyChecklistCatalog.AVOID_SLIP_PENALTY_PCT}%"
                                 } else {
-                                    "Clear"
+                                    ui.clear
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isBroken) {
@@ -628,10 +638,9 @@ fun MustAvoidChecklistCard(
                         }
                     }
 
-                    // Keep modern-day example directly visible on Must-Avoid cards
-                    if (item.modernExample.isNotBlank()) {
+                    if (loc.modernExample.isNotBlank()) {
                         Text(
-                            text = item.modernExample,
+                            text = loc.modernExample,
                             style = MaterialTheme.typography.bodySmall,
                             color = if (isBroken) {
                                 MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.88f)
@@ -650,7 +659,7 @@ fun MustAvoidChecklistCard(
                         .padding(start = 54.dp, end = 12.dp, top = 4.dp, bottom = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (item.resetTip.isNotBlank()) {
+                    if (loc.resetTip.isNotBlank()) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
@@ -669,7 +678,7 @@ fun MustAvoidChecklistCard(
                                         .size(15.dp)
                                 )
                                 Text(
-                                    text = "Reset step: ${item.resetTip}",
+                                    text = "${ui.resetStep} ${loc.resetTip}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
