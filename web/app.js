@@ -59,6 +59,7 @@ import {
   localizePrayerItem,
   localizeTaskItem
 } from "./checklist-i18n.js";
+import { getPreviewLocale } from "./preview-i18n.js";
 import {
   LANGUAGES,
   applyDocumentLanguage,
@@ -1890,18 +1891,39 @@ function switchAuthTab(tab) {
   });
 }
 
-function bindEvents() {
+function renderLandingPreview() {
   const sampleButtons = Array.from(document.querySelectorAll("[data-sample]"));
   const previewScoreEl = document.getElementById("lp-preview-score");
-  function updateSampleScore() {
-    if (!previewScoreEl) return;
+  const loc = getPreviewLocale(state.lang);
+
+  sampleButtons.forEach((btn, idx) => {
+    const entry = loc.items[idx];
+    if (!entry) return;
+    const titleEl = btn.querySelector("strong");
+    const smallEl = btn.querySelector("small");
+    if (titleEl) titleEl.textContent = entry[0];
+    if (smallEl) {
+      clear(smallEl);
+      smallEl.appendChild(document.createTextNode(`${entry[1]} `));
+      smallEl.appendChild(el("em", "", entry[2]));
+    }
+  });
+
+  if (previewScoreEl) {
     const positive = sampleButtons.filter((b) => b.dataset.avoid !== "true");
     const completed = positive.filter((b) => b.classList.contains("done")).length;
     const slips = sampleButtons.filter((b) => b.dataset.avoid === "true" && b.classList.contains("slipped")).length;
+    const baseText = loc.ofWord === "/"
+      ? `${completed}/${positive.length}`
+      : `${completed} ${loc.ofWord} ${positive.length}`;
     previewScoreEl.textContent = slips > 0
-      ? `${completed}/${positive.length} · ${slips} slip`
-      : `${completed} of ${positive.length}`;
+      ? `${baseText} · ${slips} ${loc.slipWord}`
+      : baseText;
   }
+}
+
+function bindEvents() {
+  const sampleButtons = Array.from(document.querySelectorAll("[data-sample]"));
   sampleButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const check = btn.querySelector(".lp-sample-check");
@@ -1912,10 +1934,10 @@ function bindEvents() {
         const isDone = btn.classList.toggle("done");
         if (check) check.textContent = isDone ? "\u2713" : "";
       }
-      updateSampleScore();
+      renderLandingPreview();
     });
   });
-  updateSampleScore();
+  renderLandingPreview();
 
   document.querySelectorAll(".auth-tab").forEach((btn) => {
     btn.addEventListener("click", () => switchAuthTab(btn.dataset.authTab));
@@ -2141,6 +2163,7 @@ function applyAppLanguage(code, persist = true) {
     : tr("auth_toggle_up", "Create account");
 
   updateDykPauseButton();
+  renderLandingPreview();
   renderSectionVerses();
   const dykPopup = document.getElementById("dyk-verse-popup");
   if (dykPopup && !dykPopup.classList.contains("hidden") && dykLastIndex >= 0) {

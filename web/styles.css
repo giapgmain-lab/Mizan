@@ -1927,6 +1927,8 @@ html {
   font-weight: 700;
   padding: 7px 14px;
   border-radius: 999px;
+  white-space: nowrap;
+  unicode-bidi: plaintext;
 }
 
 .lp-sample-item {
@@ -1934,7 +1936,7 @@ html {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  text-align: left;
+  text-align: start;
   padding: 14px 16px;
   border-radius: 16px;
   border: 1px solid #e4dece;
