@@ -51,13 +51,78 @@
         </div>
       </div>
 
+      <div class="auth-tabs" role="tablist" aria-label="Sign-in methods">
+        <button class="auth-tab active" data-auth-tab="google" type="button" role="tab" aria-selected="true">Google</button>
+        <button class="auth-tab" data-auth-tab="email" type="button" role="tab" aria-selected="false">Email</button>
+        <button class="auth-tab" data-auth-tab="phone" type="button" role="tab" aria-selected="false">Phone</button>
+      </div>
+
       <div id="config-notice" class="notice-banner hidden"></div>
       <div id="auth-error" class="error-banner hidden"></div>
+      <div id="auth-status" class="status-banner hidden"></div>
 
-      <button id="btn-google-signin" class="btn-primary btn-lg" type="button">
-        Sign in with Google
-      </button>
-      <p class="auth-foot">Sign in with the same Google account you use on Elwazn mobile.</p>
+      <!-- Google Auth Panel -->
+      <div id="auth-panel-google" class="auth-panel active">
+        <button id="btn-google-signin" class="btn-primary btn-lg" type="button">
+          Sign in with Google
+        </button>
+      </div>
+
+      <!-- Email / Password Auth Panel -->
+      <form id="auth-panel-email" class="auth-panel hidden" novalidate>
+        <div id="email-name-group" class="field-group hidden">
+          <label for="email-name-input">Display name (optional)</label>
+          <input id="email-name-input" type="text" maxlength="80" placeholder="Your name" autocomplete="name" />
+        </div>
+        <div class="field-group">
+          <label for="email-address-input">Email address</label>
+          <input id="email-address-input" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email" required />
+        </div>
+        <div class="field-group">
+          <label for="email-password-input">Password</label>
+          <input id="email-password-input" type="password" minlength="6" placeholder="At least 6 characters" autocomplete="current-password" required />
+        </div>
+        <button id="btn-email-submit" class="btn-primary btn-lg" type="submit">
+          Sign In
+        </button>
+        <div class="auth-links-row">
+          <button id="btn-email-mode-toggle" class="btn-link" type="button">Create account</button>
+          <button id="btn-forgot-password" class="btn-link" type="button">Forgot password?</button>
+        </div>
+      </form>
+
+      <!-- Phone SMS OTP Auth Panel -->
+      <div id="auth-panel-phone" class="auth-panel hidden">
+        <div id="phone-step-number">
+          <div class="field-group">
+            <label for="phone-number-input">Mobile number</label>
+            <input id="phone-number-input" type="tel" placeholder="+15551234567" autocomplete="tel" />
+          </div>
+          <p class="small-label muted" style="margin: 0 0 12px;">
+            Include your country code (+1, +44, +880, etc.). We'll send a 6-digit SMS code.
+          </p>
+          <button id="btn-send-phone-code" class="btn-primary btn-lg" type="button">
+            Send verification code
+          </button>
+        </div>
+
+        <div id="phone-step-code" class="hidden">
+          <div class="field-group">
+            <label for="phone-code-input">6-digit SMS code</label>
+            <input id="phone-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" />
+          </div>
+          <button id="btn-verify-phone-code" class="btn-primary btn-lg" type="button">
+            Verify &amp; Sign In
+          </button>
+          <button id="btn-change-phone" class="btn-ghost" type="button" style="width:100%; text-align:center; margin-top:8px;">
+            Use a different number
+          </button>
+        </div>
+
+        <div id="phone-recaptcha-container"></div>
+      </div>
+
+      <p class="auth-foot">Sign in with the same account you use on Elwazn mobile to stay synced.</p>
     </div>
   </main>
 

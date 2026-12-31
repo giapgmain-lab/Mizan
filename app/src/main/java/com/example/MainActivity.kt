@@ -131,18 +131,26 @@ private fun MizanRootApp() {
                         }
                         val databaseId = app.getString(R.string.firestore_database_id)
                         val db = FirebaseFirestore.getInstance(databaseId)
+                        val safeDisplayName = user.displayName?.takeIf { it.isNotBlank() }
+                            ?: user.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
+                            ?: user.phoneNumber?.takeIf { it.isNotBlank() }
+                            ?: "Friend"
                         MizanViewModel(
                             repository = MizanRepository(db),
                             aiService = MizanAiService(),
                             currentUserId = user.uid,
-                            initialDisplayName = user.displayName ?: "Friend"
+                            initialDisplayName = safeDisplayName
                         )
                     }
                 }
             )
+            val safeFallback = user.displayName?.takeIf { it.isNotBlank() }
+                ?: user.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
+                ?: user.phoneNumber?.takeIf { it.isNotBlank() }
+                ?: "Friend"
             MizanAuthenticatedApp(
                 viewModel = viewModel,
-                fallbackName = user.displayName ?: "Friend"
+                fallbackName = safeFallback
             )
         }
     }

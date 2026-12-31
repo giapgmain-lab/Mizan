@@ -1,10 +1,16 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
 import {
+  createUserWithEmailAndPassword,
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
+  RecaptchaVerifier,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPhoneNumber,
   signInWithPopup,
-  signOut
+  signOut,
+  updateProfile
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import {
   addDoc,
@@ -103,6 +109,9 @@ let app = null;
 let auth = null;
 let db = null;
 let webAiModel = null;
+let phoneConfirmation = null;
+let recaptchaVerifier = null;
+let isCreateEmailAccount = false;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -203,6 +212,8 @@ async function initFirebase() {
       "Setup needed: Add your Firebase Web apiKey and appId to web/firebase-config.js (from Firebase Console → Register a Web App in project gen-lang-client-0559334770). Both apps share the same Firestore database automatically.";
     notice.classList.remove("hidden");
     document.getElementById("btn-google-signin").disabled = true;
+    document.getElementById("btn-email-submit").disabled = true;
+    document.getElementById("btn-send-phone-code").disabled = true;
     return;
   }
 
@@ -275,7 +286,12 @@ async function ensureProfileAndDemo(user) {
   const created = await runTransaction(db, async (tx) => {
     const snap = await tx.get(userRef);
     if (!snap.exists()) {
-      const cleanName = (user.displayName || "Friend").trim().slice(0, 80) || "Friend";
+      const fallbackName =
+        (user.displayName || "").trim() ||
+        (user.email ? user.email.split("@")[0] : "") ||
+        (user.phoneNumber || "") ||
+        "Friend";
+      const cleanName = fallbackName.slice(0, 80) || "Friend";
       tx.set(userRef, {
         userId: user.uid,
         displayName: cleanName,
@@ -1431,26 +1447,233 @@ function switchTab(tabId) {
   if (tabId === "progress") renderProgress();
 }
 
+function setAuthStatus(msg) {
+  const node = document.getElementById("auth-status");
+  if (!node) return;
+  if (!msg) {
+    node.textContent = "";
+    node.classList.add("hidden");
+    return;
+  }
+  node.textContent = msg;
+  node.classList.remove("hidden");
+}
+
+function describeWebAuthError(err) {
+  const code = err?.code || "";
+  switch (code) {
+    case "auth/unauthorized-domain":
+      return `Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains (project gen-lang-client-0559334770), then try again.`;
+    case "auth/operation-not-allowed":
+      return "This sign-in method isn't enabled yet in Firebase Console → Authentication → Sign-in method.";
+    case "auth/invalid-email":
+      return "Please enter a valid email address.";
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+      return "Incorrect email or password.";
+    case "auth/user-not-found":
+      return "No account found. Click Create account to get started.";
+    case "auth/email-already-in-use":
+      return "An account already exists with this email. Try signing in instead.";
+    case "auth/weak-password":
+      return "Password must be at least 6 characters.";
+    case "auth/invalid-phone-number":
+      return "Use international format, e.g. +15551234567.";
+    case "auth/invalid-verification-code":
+      return "That 6-digit code is incorrect. Please check and try again.";
+    case "auth/code-expired":
+      return "Verification code expired. Please request a new code.";
+    case "auth/too-many-requests":
+      return "Too many attempts. Please wait a moment and try again.";
+    case "auth/billing-not-enabled":
+      return "Live SMS requires Firebase's Blaze plan or configured test phone numbers in Firebase Console.";
+    case "auth/popup-closed-by-user":
+      return "Sign-in popup was closed before finishing.";
+    default:
+      return err?.message || "Sign-in failed. Please try again.";
+  }
+}
+
+function clearRecaptcha() {
+  if (recaptchaVerifier) {
+    try {
+      recaptchaVerifier.clear();
+    } catch (_) {
+      // ignore teardown errors
+    }
+    recaptchaVerifier = null;
+  }
+}
+
+function switchAuthTab(tab) {
+  setError("auth-error", "");
+  setAuthStatus("");
+  document.querySelectorAll(".auth-tab").forEach((btn) => {
+    const active = btn.dataset.authTab === tab;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  ["google", "email", "phone"].forEach((id) => {
+    const panel = document.getElementById(`auth-panel-${id}`);
+    if (panel) panel.classList.toggle("hidden", id !== tab);
+  });
+  if (tab !== "phone") {
+    clearRecaptcha();
+  }
+}
+
 function bindEvents() {
+  document.querySelectorAll(".auth-tab").forEach((btn) => {
+    btn.addEventListener("click", () => switchAuthTab(btn.dataset.authTab));
+  });
+
   document.getElementById("btn-google-signin").addEventListener("click", async () => {
     if (!auth) return;
     setError("auth-error", "");
+    setAuthStatus("");
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (err) {
-      if (err?.code === "auth/unauthorized-domain") {
-        setError(
-          "auth-error",
-          `Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains (project gen-lang-client-0559334770), then try again.`
-        );
-      } else {
-        setError("auth-error", err?.message || "Sign-in was cancelled.");
-      }
+      setError("auth-error", describeWebAuthError(err));
     }
+  });
+
+  document.getElementById("btn-email-mode-toggle").addEventListener("click", () => {
+    isCreateEmailAccount = !isCreateEmailAccount;
+    setError("auth-error", "");
+    setAuthStatus("");
+    document.getElementById("email-name-group").classList.toggle("hidden", !isCreateEmailAccount);
+    document.getElementById("btn-email-submit").textContent = isCreateEmailAccount ? "Create Account" : "Sign In";
+    document.getElementById("btn-email-mode-toggle").textContent = isCreateEmailAccount ? "Have an account?" : "Create account";
+    document.getElementById("btn-forgot-password").classList.toggle("hidden", isCreateEmailAccount);
+    document.getElementById("email-password-input").setAttribute(
+      "autocomplete",
+      isCreateEmailAccount ? "new-password" : "current-password"
+    );
+  });
+
+  document.getElementById("auth-panel-email").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!auth) return;
+    setError("auth-error", "");
+    setAuthStatus("");
+    const emailVal = document.getElementById("email-address-input").value.trim();
+    const passVal = document.getElementById("email-password-input").value;
+    const nameVal = document.getElementById("email-name-input").value.trim().slice(0, 80);
+    if (!emailVal || !emailVal.includes("@")) {
+      setError("auth-error", "Please enter a valid email address.");
+      return;
+    }
+    if (!passVal || passVal.length < 6) {
+      setError("auth-error", "Password must be at least 6 characters.");
+      return;
+    }
+    const submitBtn = document.getElementById("btn-email-submit");
+    submitBtn.disabled = true;
+    try {
+      if (isCreateEmailAccount) {
+        const cred = await createUserWithEmailAndPassword(auth, emailVal, passVal);
+        if (nameVal) {
+          try {
+            await updateProfile(cred.user, { displayName: nameVal });
+          } catch (_) {
+            // fallback name derived from email
+          }
+        }
+      } else {
+        await signInWithEmailAndPassword(auth, emailVal, passVal);
+      }
+      document.getElementById("email-password-input").value = "";
+    } catch (err) {
+      setError("auth-error", describeWebAuthError(err));
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+
+  document.getElementById("btn-forgot-password").addEventListener("click", async () => {
+    if (!auth) return;
+    setError("auth-error", "");
+    setAuthStatus("");
+    const emailVal = document.getElementById("email-address-input").value.trim();
+    if (!emailVal || !emailVal.includes("@")) {
+      setError("auth-error", "Enter your email address first.");
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, emailVal);
+      setAuthStatus("Password reset link sent to your email.");
+    } catch (err) {
+      setError("auth-error", describeWebAuthError(err));
+    }
+  });
+
+  document.getElementById("btn-send-phone-code").addEventListener("click", async () => {
+    if (!auth) return;
+    setError("auth-error", "");
+    setAuthStatus("");
+    const raw = document.getElementById("phone-number-input").value.trim().replace(/[\s-]/g, "");
+    if (!/^\+[1-9]\d{7,14}$/.test(raw)) {
+      setError("auth-error", "Use international format, e.g. +15551234567.");
+      return;
+    }
+    const btn = document.getElementById("btn-send-phone-code");
+    btn.disabled = true;
+    try {
+      clearRecaptcha();
+      recaptchaVerifier = new RecaptchaVerifier(auth, "phone-recaptcha-container", {
+        size: "invisible"
+      });
+      phoneConfirmation = await signInWithPhoneNumber(auth, raw, recaptchaVerifier);
+      document.getElementById("phone-step-number").classList.add("hidden");
+      document.getElementById("phone-step-code").classList.remove("hidden");
+      setAuthStatus("Verification code sent via SMS.");
+    } catch (err) {
+      clearRecaptcha();
+      setError("auth-error", describeWebAuthError(err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById("btn-verify-phone-code").addEventListener("click", async () => {
+    if (!phoneConfirmation) return;
+    setError("auth-error", "");
+    setAuthStatus("");
+    const code = document.getElementById("phone-code-input").value.trim();
+    if (!/^\d{6}$/.test(code)) {
+      setError("auth-error", "Enter the 6-digit verification code.");
+      return;
+    }
+    const btn = document.getElementById("btn-verify-phone-code");
+    btn.disabled = true;
+    try {
+      await phoneConfirmation.confirm(code);
+      phoneConfirmation = null;
+      document.getElementById("phone-code-input").value = "";
+      document.getElementById("phone-step-code").classList.add("hidden");
+      document.getElementById("phone-step-number").classList.remove("hidden");
+      clearRecaptcha();
+    } catch (err) {
+      setError("auth-error", describeWebAuthError(err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById("btn-change-phone").addEventListener("click", () => {
+    phoneConfirmation = null;
+    clearRecaptcha();
+    document.getElementById("phone-code-input").value = "";
+    document.getElementById("phone-step-code").classList.add("hidden");
+    document.getElementById("phone-step-number").classList.remove("hidden");
+    setError("auth-error", "");
+    setAuthStatus("");
   });
 
   document.getElementById("btn-sign-out").addEventListener("click", async () => {
     teardownListeners();
+    clearRecaptcha();
     if (auth) await signOut(auth);
   });
 
