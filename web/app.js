@@ -92,11 +92,12 @@ const state = {
   unsubscribers: []
 };
 
-const isConfigReady =
+const isConfigReady = Boolean(
   firebaseConfig.apiKey &&
   !firebaseConfig.apiKey.startsWith("YOUR_") &&
-  firebaseConfig.appId &&
-  !firebaseConfig.appId.startsWith("YOUR_");
+  firebaseConfig.projectId &&
+  firebaseConfig.authDomain
+);
 
 let app = null;
 let auth = null;
@@ -205,11 +206,16 @@ async function initFirebase() {
     return;
   }
 
-  app = initializeApp(firebaseConfig);
+  const effectiveConfig = { ...firebaseConfig };
+  if (!effectiveConfig.appId || effectiveConfig.appId.startsWith("YOUR_")) {
+    delete effectiveConfig.appId;
+  }
+
+  app = initializeApp(effectiveConfig);
   auth = getAuth(app);
   db = getFirestore(app, FIRESTORE_DATABASE_ID);
 
-  if (RECAPTCHA_SITE_KEY) {
+  if (RECAPTCHA_SITE_KEY && effectiveConfig.appId) {
     try {
       const { initializeAppCheck, ReCaptchaEnterpriseProvider } = await import(
         "https://www.gstatic.com/firebasejs/12.1.0/firebase-app-check.js"
@@ -1432,7 +1438,14 @@ function bindEvents() {
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (err) {
-      setError("auth-error", err?.message || "Sign-in was cancelled.");
+      if (err?.code === "auth/unauthorized-domain") {
+        setError(
+          "auth-error",
+          `Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains (project gen-lang-client-0559334770), then try again.`
+        );
+      } else {
+        setError("auth-error", err?.message || "Sign-in was cancelled.");
+      }
     }
   });
 
