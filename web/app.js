@@ -1523,6 +1523,32 @@ function switchAuthTab(tab) {
 }
 
 function bindEvents() {
+  const sampleButtons = Array.from(document.querySelectorAll("[data-sample]"));
+  const previewScoreEl = document.getElementById("lp-preview-score");
+  function updateSampleScore() {
+    if (!previewScoreEl) return;
+    const positive = sampleButtons.filter((b) => b.dataset.avoid !== "true");
+    const completed = positive.filter((b) => b.classList.contains("done")).length;
+    const slips = sampleButtons.filter((b) => b.dataset.avoid === "true" && b.classList.contains("slipped")).length;
+    previewScoreEl.textContent = slips > 0
+      ? `${completed}/${positive.length} · ${slips} slip`
+      : `${completed} of ${positive.length}`;
+  }
+  sampleButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const check = btn.querySelector(".lp-sample-check");
+      if (btn.dataset.avoid === "true") {
+        const isSlipped = btn.classList.toggle("slipped");
+        if (check) check.textContent = isSlipped ? "!" : "";
+      } else {
+        const isDone = btn.classList.toggle("done");
+        if (check) check.textContent = isDone ? "\u2713" : "";
+      }
+      updateSampleScore();
+    });
+  });
+  updateSampleScore();
+
   document.querySelectorAll(".auth-tab").forEach((btn) => {
     btn.addEventListener("click", () => switchAuthTab(btn.dataset.authTab));
   });

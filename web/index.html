@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Elwazn — Web Companion</title>
+  <meta name="description" content="Elwazn — Live a clear, balanced Quranic life in the contemporary world. 5 daily prayers, 10 Must-Do obligations, 12 Must-Avoid boundaries, and guided Reset Plans synced live across Android and web." />
+  <title>Elwazn — Balance for Modern Quranic Living</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23183428'/%3E%3Cpath d='M32 10l4.5 5-4.5 5-4.5-5Z' fill='%23F7F3E9'/%3E%3Cpath d='M32 23l3.6 9.5-1.9 2.2V51h-3.4V34.7l-1.9-2.2Z' fill='%23F7F3E9'/%3E%3Cpath d='M28.5 46C18.5 44.5 13 36 14 25c2.2 7.5 6.8 11.2 14.5 16.5Z' fill='%23DFBA69'/%3E%3Cpath d='M35.5 46C45.5 44.5 51 36 50 25c-2.2 7.5-6.8 11.2-14.5 16.5Z' fill='%23DFBA69'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./styles.css" />
@@ -16,115 +17,431 @@
 <body>
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- Auth / Landing View -->
-  <main id="auth-view" class="auth-shell">
-    <div class="auth-card">
-      <div class="brand-row">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 64 64" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M32 9l5 5.5-5 5.5-5-5.5Z" fill="#F7F3E9" />
-            <path d="M32 22l4 10.5-2.1 2.4V53h-3.8V34.9L28 32.5Z" fill="#F7F3E9" />
-            <path d="M28 47C17 45 11.5 35.5 13 23.5c2.6 8 7.5 12 15 17.5Z" fill="#DFBA69" />
-            <path d="M36 47c11-2 16.5-11.5 15-23.5-2.6 8-7.5 12-15 17.5Z" fill="#DFBA69" />
-          </svg>
-        </div>
-        <span class="brand-title serif">Elwazn</span>
-      </div>
-
-      <h1 class="serif auth-heading">Your complete daily<br />Quranic checklist.</h1>
-      <p class="auth-copy">
-        Your web companion for Elwazn mobile. Track all 5 mandatory prayers, Must-Do obligations, and Must-Avoid boundaries with modern-day examples and Reset Plans synced in real time.
-      </p>
-
-      <div class="auth-highlights">
-        <div class="highlight-item">
-          <span class="dot"></span>
-          <span>Live two-way sync with the Elwazn Android app</span>
-        </div>
-        <div class="highlight-item">
-          <span class="dot"></span>
-          <span>5 prayers, 10 Must-Dos, and 12 Must-Avoids with modern examples</span>
-        </div>
-        <div class="highlight-item">
-          <span class="dot"></span>
-          <span>Negative reward tracking &amp; focused Reset Plans when slips stack up</span>
-        </div>
-      </div>
-
-      <div class="auth-tabs" role="tablist" aria-label="Sign-in methods">
-        <button class="auth-tab active" data-auth-tab="google" type="button" role="tab" aria-selected="true">Google</button>
-        <button class="auth-tab" data-auth-tab="email" type="button" role="tab" aria-selected="false">Email</button>
-        <button class="auth-tab" data-auth-tab="phone" type="button" role="tab" aria-selected="false">Phone</button>
-      </div>
-
-      <div id="config-notice" class="notice-banner hidden"></div>
-      <div id="auth-error" class="error-banner hidden"></div>
-      <div id="auth-status" class="status-banner hidden"></div>
-
-      <!-- Google Auth Panel -->
-      <div id="auth-panel-google" class="auth-panel active">
-        <button id="btn-google-signin" class="btn-primary btn-lg" type="button">
-          Sign in with Google
-        </button>
-      </div>
-
-      <!-- Email / Password Auth Panel -->
-      <form id="auth-panel-email" class="auth-panel hidden" novalidate>
-        <div id="email-name-group" class="field-group hidden">
-          <label for="email-name-input">Display name (optional)</label>
-          <input id="email-name-input" type="text" maxlength="80" placeholder="Your name" autocomplete="name" />
-        </div>
-        <div class="field-group">
-          <label for="email-address-input">Email address</label>
-          <input id="email-address-input" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email" required />
-        </div>
-        <div class="field-group">
-          <label for="email-password-input">Password</label>
-          <input id="email-password-input" type="password" minlength="6" placeholder="At least 6 characters" autocomplete="current-password" required />
-        </div>
-        <button id="btn-email-submit" class="btn-primary btn-lg" type="submit">
-          Sign In
-        </button>
-        <div class="auth-links-row">
-          <button id="btn-email-mode-toggle" class="btn-link" type="button">Create account</button>
-          <button id="btn-forgot-password" class="btn-link" type="button">Forgot password?</button>
-        </div>
-      </form>
-
-      <!-- Phone SMS OTP Auth Panel -->
-      <div id="auth-panel-phone" class="auth-panel hidden">
-        <div id="phone-step-number">
-          <div class="field-group">
-            <label for="phone-number-input">Mobile number</label>
-            <input id="phone-number-input" type="tel" placeholder="+15551234567" autocomplete="tel" />
+  <!-- Flagship Landing & Auth View -->
+  <div id="auth-view" class="lp-root">
+    <!-- Sticky Top Navbar -->
+    <header class="lp-nav">
+      <div class="lp-nav-inner">
+        <a href="#top" class="lp-brand" aria-label="Elwazn Home">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M32 9l5 5.5-5 5.5-5-5.5Z" fill="#F7F3E9" />
+              <path d="M32 22l4 10.5-2.1 2.4V53h-3.8V34.9L28 32.5Z" fill="#F7F3E9" />
+              <path d="M28 47C17 45 11.5 35.5 13 23.5c2.6 8 7.5 12 15 17.5Z" fill="#DFBA69" />
+              <path d="M36 47c11-2 16.5-11.5 15-23.5-2.6 8-7.5 12-15 17.5Z" fill="#DFBA69" />
+            </svg>
           </div>
-          <p class="small-label muted" style="margin: 0 0 12px;">
-            Include your country code (+1, +44, +880, etc.). We'll send a 6-digit SMS code.
-          </p>
-          <button id="btn-send-phone-code" class="btn-primary btn-lg" type="button">
-            Send verification code
-          </button>
-        </div>
+          <span class="lp-brand-stack">
+            <span class="lp-brand-en display-serif">Elwazn</span>
+            <span class="lp-brand-ar calligraphy" lang="ar" dir="rtl">الوزن</span>
+          </span>
+        </a>
 
-        <div id="phone-step-code" class="hidden">
-          <div class="field-group">
-            <label for="phone-code-input">6-digit SMS code</label>
-            <input id="phone-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" />
-          </div>
-          <button id="btn-verify-phone-code" class="btn-primary btn-lg" type="button">
-            Verify &amp; Sign In
-          </button>
-          <button id="btn-change-phone" class="btn-ghost" type="button" style="width:100%; text-align:center; margin-top:8px;">
-            Use a different number
-          </button>
-        </div>
+        <nav class="lp-nav-links" aria-label="Page sections">
+          <a href="#what-is">What It Is</a>
+          <a href="#how-to-use">How It Works</a>
+          <a href="#why-created">Why Elwazn</a>
+          <a href="#who-for">Who It's For</a>
+        </nav>
 
-        <div id="phone-recaptcha-container"></div>
+        <a href="#signin-card" class="lp-nav-cta">Sign In</a>
       </div>
+    </header>
 
-      <p class="auth-foot">Sign in with the same account you use on Elwazn mobile to stay synced.</p>
-    </div>
-  </main>
+    <main id="top">
+      <!-- Hero Split Section -->
+      <section class="lp-hero">
+        <div class="lp-hero-inner">
+          <div class="lp-hero-copy">
+            <p class="lp-eyebrow">
+              <span class="lp-eyebrow-line" aria-hidden="true"></span>
+              Contemporary Quranic Accountability
+            </p>
+
+            <div class="lp-calligraphy-hero">
+              <p class="calligraphy lp-ayah-ar" lang="ar" dir="rtl">وَالسَّمَاءَ رَفَعَهَا وَوَضَعَ الْمِيزَانَ</p>
+              <p class="lp-ayah-tr">&ldquo;And the heaven He raised and established the balance.&rdquo; &mdash; Surah Ar-Rahman, 55:7</p>
+            </div>
+
+            <h1 class="display-serif lp-h1">
+              Live a clear, balanced<br />
+              <em>Quranic life</em> in the modern world.
+            </h1>
+
+            <p class="lp-lead">
+              <strong>Elwazn</strong> translates timeless Quranic guidance into one calm daily checklist &mdash; built for modern work, digital habits, finance, family life, and honest self-accountability.
+            </p>
+
+            <div class="lp-hero-actions">
+              <a href="#signin-card" class="lp-btn-gold">Start Your Daily Checklist</a>
+              <a href="#how-to-use" class="lp-btn-outline">See How It Works</a>
+            </div>
+
+            <div class="lp-metrics-strip">
+              <div class="lp-metric">
+                <strong class="display-serif">5</strong>
+                <span>Daily Prayers</span>
+              </div>
+              <div class="lp-metric-sep" aria-hidden="true"></div>
+              <div class="lp-metric">
+                <strong class="display-serif">10</strong>
+                <span>Must-Do Duties</span>
+              </div>
+              <div class="lp-metric-sep" aria-hidden="true"></div>
+              <div class="lp-metric">
+                <strong class="display-serif">12</strong>
+                <span>Must-Avoid Lines</span>
+              </div>
+              <div class="lp-metric-sep" aria-hidden="true"></div>
+              <div class="lp-metric">
+                <strong class="display-serif">Live</strong>
+                <span>Android &amp; Web Sync</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Embedded Auth Card (Above the Fold) -->
+          <div id="signin-card" class="auth-card lp-auth-card">
+            <div class="lp-auth-head">
+              <span class="lp-auth-ar calligraphy" lang="ar" dir="rtl">بِسْمِ اللَّهِ</span>
+              <h2 class="display-serif lp-auth-title">Welcome to Elwazn</h2>
+              <p class="lp-auth-sub">Sign in to sync your daily checklist across Android &amp; web.</p>
+            </div>
+
+            <div class="auth-tabs" role="tablist" aria-label="Sign-in methods">
+              <button class="auth-tab active" data-auth-tab="google" type="button" role="tab" aria-selected="true">Google</button>
+              <button class="auth-tab" data-auth-tab="email" type="button" role="tab" aria-selected="false">Email</button>
+              <button class="auth-tab" data-auth-tab="phone" type="button" role="tab" aria-selected="false">Phone</button>
+            </div>
+
+            <div id="config-notice" class="notice-banner hidden"></div>
+            <div id="auth-error" class="error-banner hidden"></div>
+            <div id="auth-status" class="status-banner hidden"></div>
+
+            <!-- Google Auth Panel -->
+            <div id="auth-panel-google" class="auth-panel active">
+              <p class="lp-auth-note">Recommended for instant two-way sync with the Elwazn Android app.</p>
+              <button id="btn-google-signin" class="btn-primary btn-lg" type="button">
+                Sign in with Google
+              </button>
+            </div>
+
+            <!-- Email / Password Auth Panel -->
+            <form id="auth-panel-email" class="auth-panel hidden" novalidate>
+              <div id="email-name-group" class="field-group hidden">
+                <label for="email-name-input">Display name (optional)</label>
+                <input id="email-name-input" type="text" maxlength="80" placeholder="Your name" autocomplete="name" />
+              </div>
+              <div class="field-group">
+                <label for="email-address-input">Email address</label>
+                <input id="email-address-input" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email" required />
+              </div>
+              <div class="field-group">
+                <label for="email-password-input">Password</label>
+                <input id="email-password-input" type="password" minlength="6" placeholder="At least 6 characters" autocomplete="current-password" required />
+              </div>
+              <button id="btn-email-submit" class="btn-primary btn-lg" type="submit">
+                Sign In
+              </button>
+              <div class="auth-links-row">
+                <button id="btn-email-mode-toggle" class="btn-link" type="button">Create account</button>
+                <button id="btn-forgot-password" class="btn-link" type="button">Forgot password?</button>
+              </div>
+            </form>
+
+            <!-- Phone SMS OTP Auth Panel -->
+            <div id="auth-panel-phone" class="auth-panel hidden">
+              <div id="phone-step-number">
+                <div class="field-group">
+                  <label for="phone-number-input">Mobile number</label>
+                  <input id="phone-number-input" type="tel" placeholder="+15551234567" autocomplete="tel" />
+                </div>
+                <p class="small-label muted" style="margin: 0 0 12px;">
+                  Include your country code (+1, +44, +880, etc.). We'll send a 6-digit SMS code.
+                </p>
+                <button id="btn-send-phone-code" class="btn-primary btn-lg" type="button">
+                  Send verification code
+                </button>
+              </div>
+
+              <div id="phone-step-code" class="hidden">
+                <div class="field-group">
+                  <label for="phone-code-input">6-digit SMS code</label>
+                  <input id="phone-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" />
+                </div>
+                <button id="btn-verify-phone-code" class="btn-primary btn-lg" type="button">
+                  Verify &amp; Sign In
+                </button>
+                <button id="btn-change-phone" class="btn-ghost" type="button" style="width:100%; text-align:center; margin-top:8px;">
+                  Use a different number
+                </button>
+              </div>
+
+              <div id="phone-recaptcha-container"></div>
+            </div>
+
+            <p class="auth-foot">Private, encrypted per-account sync. Sign in with the same method on Android &amp; web.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Architectural Visual Showcase -->
+      <section class="lp-showcase" aria-label="Elwazn design inspiration">
+        <div class="lp-container">
+          <div class="lp-image-frame">
+            <img
+              src="./assets/elwazn-sanctuary.jpg"
+              alt="Sunlit modern limestone sanctuary arches and olive courtyard reflecting calm daily balance"
+              loading="eager"
+            />
+            <div class="lp-image-caption">
+              <p class="calligraphy lp-caption-ar" lang="ar" dir="rtl">إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ</p>
+              <p class="lp-caption-en">&ldquo;Indeed, prayer restrains from immorality and wrongdoing.&rdquo; &mdash; Surah Al-Ankabut, 29:45</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 1: What Is Elwazn? -->
+      <section id="what-is" class="lp-section">
+        <div class="lp-container">
+          <div class="lp-section-head">
+            <p class="lp-eyebrow centered">What Is Elwazn?</p>
+            <h2 class="display-serif lp-h2">Faith made clear for everyday life.</h2>
+            <p class="lp-section-sub">
+              <strong>Elwazn</strong> (<em>&ldquo;The Measure&rdquo;</em>) is a personal Quranic accountability companion for modern Muslims. It strips away noise and brings your entire day into three calm, measurable commitments &mdash; grounded directly in the Quran with practical contemporary examples.
+            </p>
+          </div>
+
+          <div class="lp-grid-3">
+            <article class="lp-pillar-card">
+              <span class="lp-card-index display-serif">01</span>
+              <span class="lp-card-ar calligraphy" lang="ar" dir="rtl">الصَّلَوَاتُ الْخَمْسُ</span>
+              <h3 class="display-serif">5 Mandatory Daily Prayers</h3>
+              <p>Fajr, Dhuhr, Asr, Maghrib, and Isha &mdash; anchored calmly into modern schedules, meetings, classes, and commutes so your day always returns to stillness.</p>
+              <span class="lp-verse-pill">Surah 2:238 &middot; 29:45</span>
+            </article>
+
+            <article class="lp-pillar-card">
+              <span class="lp-card-index display-serif">02</span>
+              <span class="lp-card-ar calligraphy" lang="ar" dir="rtl">الْوَاجِبَاتُ الْيَوْمِيَّةُ</span>
+              <h3 class="display-serif">10 Core Must-Do Obligations</h3>
+              <p>Truthfulness, keeping promises, caring for parents, charity, fairness at work, patience, gratitude, and mindful restraint &mdash; paired with crisp modern-life actions.</p>
+              <span class="lp-verse-pill">Surah 17:23&ndash;35 &middot; 16:90</span>
+            </article>
+
+            <article class="lp-pillar-card">
+              <span class="lp-card-index display-serif">03</span>
+              <span class="lp-card-ar calligraphy" lang="ar" dir="rtl">الْحُدُودُ الْوَاضِحَةُ</span>
+              <h3 class="display-serif">12 Must-Avoid Boundaries</h3>
+              <p>Honest tracking of clear Quranic red lines &mdash; deception, backbiting, arrogance, exploiting others with usury, injustice, and distraction &mdash; with calm recovery plans.</p>
+              <span class="lp-verse-pill">Surah 49:11&ndash;12 &middot; 2:275</span>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Daily Preview -->
+      <section class="lp-section lp-tint">
+        <div class="lp-container">
+          <div class="lp-preview-split">
+            <div class="lp-preview-copy">
+              <p class="lp-eyebrow">Interactive Preview</p>
+              <h2 class="display-serif lp-h2">Calm clarity in every single check-in.</h2>
+              <p class="lp-body-copy">
+                Every item in Elwazn explains <em>why it matters today</em> with a direct Surah reference and a real contemporary example &mdash; whether you are negotiating a contract, replying to a difficult message, or winding down from late-night scrolling.
+              </p>
+              <p class="lp-body-copy">
+                Try tapping an item on the right to feel how effortless daily accountability becomes.
+              </p>
+              <div class="lp-ornament" aria-hidden="true">
+                <span class="lp-ornament-line"></span>
+                <span class="lp-ornament-diamond"></span>
+                <span class="lp-ornament-line"></span>
+              </div>
+              <p class="lp-mini-note">This is an interactive sample preview. Sign in above to track your real synced daily plan.</p>
+            </div>
+
+            <div class="lp-preview-card" aria-label="Sample Elwazn daily checklist preview">
+              <div class="lp-preview-top">
+                <div>
+                  <span class="lp-preview-label">Sample Day</span>
+                  <h3 class="display-serif">Today's Balance</h3>
+                </div>
+                <span id="lp-preview-score" class="lp-preview-badge">2 of 4</span>
+              </div>
+
+              <button class="lp-sample-item done" type="button" data-sample="true">
+                <span class="lp-sample-check" aria-hidden="true">&#10003;</span>
+                <span class="lp-sample-text">
+                  <strong>Fajr Prayer &middot; Morning Anchor</strong>
+                  <small>Start the day grounded before unlocking social feeds. <em>(Surah 17:78)</em></small>
+                </span>
+              </button>
+
+              <button class="lp-sample-item done" type="button" data-sample="true">
+                <span class="lp-sample-check" aria-hidden="true">&#10003;</span>
+                <span class="lp-sample-text">
+                  <strong>Must-Do &middot; Keep Your Commitments</strong>
+                  <small>Deliver the exact quality and deadline you promised at work. <em>(Surah 17:34)</em></small>
+                </span>
+              </button>
+
+              <button class="lp-sample-item" type="button" data-sample="true">
+                <span class="lp-sample-check" aria-hidden="true"></span>
+                <span class="lp-sample-text">
+                  <strong>Must-Do &middot; Speak With Fairness</strong>
+                  <small>Reply calmly to a tense email or family chat without sarcasm. <em>(Surah 17:53)</em></small>
+                </span>
+              </button>
+
+              <button class="lp-sample-item avoid" type="button" data-sample="true" data-avoid="true">
+                <span class="lp-sample-check" aria-hidden="true"></span>
+                <span class="lp-sample-text">
+                  <strong>Must-Avoid &middot; Backbiting &amp; Gossip</strong>
+                  <small>Tap only if you slipped today &mdash; honest tracking activates gentle reset steps. <em>(Surah 49:12)</em></small>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: How to Use Elwazn -->
+      <section id="how-to-use" class="lp-section">
+        <div class="lp-container">
+          <div class="lp-section-head">
+            <p class="lp-eyebrow centered">How To Use Elwazn</p>
+            <h2 class="display-serif lp-h2">Four simple steps, every single day.</h2>
+            <p class="lp-section-sub">
+              Designed to take less than three minutes a day while building lasting discipline, honesty, and peace of mind.
+            </p>
+          </div>
+
+          <div class="lp-steps-grid">
+            <div class="lp-step-card">
+              <div class="lp-step-num display-serif">1</div>
+              <h3 class="display-serif">Sign In Once</h3>
+              <p>Use Google, Email, or Phone on both the Android app and this website. Your profile, streak, and daily plan stay synchronized automatically.</p>
+            </div>
+            <div class="lp-step-card">
+              <div class="lp-step-num display-serif">2</div>
+              <h3 class="display-serif">Check Off Your Day</h3>
+              <p>Mark completed prayers and Must-Do obligations as you move through your schedule. Each item includes a modern example and Quranic reference.</p>
+            </div>
+            <div class="lp-step-card">
+              <div class="lp-step-num display-serif">3</div>
+              <h3 class="display-serif">Stay Honest &amp; Reset</h3>
+              <p>When a Must-Avoid slip happens, log it honestly. Real accountability deducts progress slightly, and 3+ slips triggers a focused Reset Plan to bounce back.</p>
+            </div>
+            <div class="lp-step-card">
+              <div class="lp-step-num display-serif">4</div>
+              <h3 class="display-serif">Close With Clarity</h3>
+              <p>Finish with a 60-second evening audit, review calm progress trends, and ask the Quran-grounded Advisor for practical modern-life perspective.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Why Elwazn Was Created (Deep Emerald Manifesto) -->
+      <section id="why-created" class="lp-manifesto">
+        <div class="lp-container lp-manifesto-inner">
+          <p class="lp-eyebrow lp-eyebrow-light centered">Why Elwazn Was Created</p>
+          <p class="calligraphy lp-manifesto-ar" lang="ar" dir="rtl">فَذَكِّرْ إِن نَّفَعَتِ الذِّكْرَىٰ</p>
+          <p class="lp-manifesto-tr">&ldquo;So remind, if the reminder should benefit.&rdquo; &mdash; Surah Al-A'la, 87:9</p>
+
+          <h2 class="display-serif lp-manifesto-h2">
+            Modern life moves fast. Our principles shouldn't get lost in the noise.
+          </h2>
+
+          <div class="lp-manifesto-cols">
+            <p>
+              Today's Muslims navigate digital feeds engineered for distraction, complex modern finance, demanding workplaces, and endless competing opinions. It is easy to care deeply about faith yet feel disconnected from clear, practical guidance during an ordinary Tuesday afternoon.
+            </p>
+            <p>
+              <strong>Elwazn</strong> was built to return directly to the clarity, mercy, and moral backbone of the Quran &mdash; without shaming, noise, or rigid over-complication. It holds two truths together: real personal accountability when we slip, and immediate, hopeful renewal the moment we choose to reset.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Who Can Use Elwazn? -->
+      <section id="who-for" class="lp-section">
+        <div class="lp-container">
+          <div class="lp-section-head">
+            <p class="lp-eyebrow centered">Who Can Use Elwazn?</p>
+            <h2 class="display-serif lp-h2">Built for every Muslim living in the contemporary world.</h2>
+            <p class="lp-section-sub">
+              Whether you are strengthening long-standing habits or starting from square one, Elwazn meets you where life actually happens.
+            </p>
+          </div>
+
+          <div class="lp-grid-2">
+            <article class="lp-audience-card">
+              <span class="lp-aud-tag">Workplace &amp; Career</span>
+              <h3 class="display-serif">Professionals &amp; Builders</h3>
+              <p>Keep integrity at the center of contracts, deadlines, leadership, remote work, and financial decisions while protecting focus from burnout.</p>
+            </article>
+
+            <article class="lp-audience-card">
+              <span class="lp-aud-tag">Growth &amp; Rhythm</span>
+              <h3 class="display-serif">Students &amp; Young Adults</h3>
+              <p>Anchor busy semesters, exams, and social media habits around the five daily prayers and straightforward Quranic clarity.</p>
+            </article>
+
+            <article class="lp-audience-card">
+              <span class="lp-aud-tag">Home &amp; Example</span>
+              <h3 class="display-serif">Parents &amp; Families</h3>
+              <p>Cultivate patience, gratitude, truthful speech, and calm daily routines together &mdash; modeling balanced faith inside modern households.</p>
+            </article>
+
+            <article class="lp-audience-card">
+              <span class="lp-aud-tag">Renewal &amp; Peace</span>
+              <h3 class="display-serif">Anyone Seeking a Fresh Start</h3>
+              <p>No judgment, no overwhelm. Honest tracking and structured Reset Plans help you pick yourself up cleanly and keep moving forward.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Closing Calligraphy & CTA Band -->
+      <section class="lp-closing">
+        <div class="lp-container lp-closing-inner">
+          <p class="calligraphy lp-closing-ar" lang="ar" dir="rtl">يُرِيدُ اللَّهُ بِكُمُ الْيُسْرَ وَلَا يُرِيدُ بِكُمُ الْعُسْرَ</p>
+          <p class="lp-closing-tr">&ldquo;God intends for you ease and does not intend for you hardship.&rdquo; &mdash; Surah Al-Baqarah, 2:185</p>
+          <h2 class="display-serif lp-h2">Begin your day with balance.</h2>
+          <p class="lp-section-sub">Sign in on the web or Android and carry one quiet, trustworthy Quranic compass wherever you go.</p>
+          <a href="#signin-card" class="lp-btn-gold">Sign In / Create Account</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="lp-footer">
+      <div class="lp-container lp-footer-inner">
+        <div class="lp-footer-brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M32 9l5 5.5-5 5.5-5-5.5Z" fill="#F7F3E9" />
+              <path d="M32 22l4 10.5-2.1 2.4V53h-3.8V34.9L28 32.5Z" fill="#F7F3E9" />
+              <path d="M28 47C17 45 11.5 35.5 13 23.5c2.6 8 7.5 12 15 17.5Z" fill="#DFBA69" />
+              <path d="M36 47c11-2 16.5-11.5 15-23.5-2.6 8-7.5 12-15 17.5Z" fill="#DFBA69" />
+            </svg>
+          </div>
+          <div>
+            <strong class="display-serif">Elwazn</strong> &nbsp;<span class="calligraphy lp-footer-ar" lang="ar" dir="rtl">الوزن</span>
+            <p>Direct Quranic principles for contemporary daily life.</p>
+          </div>
+        </div>
+        <div class="lp-footer-links">
+          <a href="#what-is">What It Is</a>
+          <a href="#how-to-use">How It Works</a>
+          <a href="#why-created">Why Elwazn</a>
+          <a href="#who-for">Who It's For</a>
+          <a href="#signin-card">Sign In</a>
+        </div>
+      </div>
+    </footer>
+  </div>
 
   <!-- Authenticated App Shell -->
   <div id="app-shell" class="app-shell hidden">
