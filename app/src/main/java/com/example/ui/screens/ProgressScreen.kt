@@ -51,6 +51,7 @@ import com.example.data.DailyPlan
 import com.example.data.DateKeys
 import com.example.data.PatternInsight
 import com.example.data.PillarType
+import com.example.i18n.LocalAppStrings
 import com.example.ui.AiActionState
 import com.example.ui.components.QuietErrorBanner
 import com.example.ui.components.pillarColor
@@ -63,6 +64,7 @@ fun ProgressScreen(
     onGenerateInsight: (Boolean) -> Unit,
     onClearInsightError: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var isMonthly by remember { mutableStateOf(false) }
     val filteredPlans = remember(plans, isMonthly) {
         val sorted = plans.sortedBy { it.dateKey }
@@ -116,13 +118,13 @@ fun ProgressScreen(
             item {
                 Column {
                     Text(
-                        text = "Progress Analytics",
+                        text = strings.progressTitle,
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Calm trends over perfection.",
+                        text = strings.progressSubtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -137,7 +139,7 @@ fun ProgressScreen(
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                         modifier = Modifier.testTag("progress_weekly_tab")
                     ) {
-                        Text("Weekly")
+                        Text(strings.weekly)
                     }
                     SegmentedButton(
                         selected = isMonthly,
@@ -145,7 +147,7 @@ fun ProgressScreen(
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                         modifier = Modifier.testTag("progress_monthly_tab")
                     ) {
-                        Text("Monthly")
+                        Text(strings.monthly)
                     }
                 }
             }

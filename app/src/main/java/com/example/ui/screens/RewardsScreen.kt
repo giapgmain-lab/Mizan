@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.MizanCatalog
 import com.example.data.UserProfile
+import com.example.i18n.LocalAppStrings
 import com.example.ui.components.MasterJourneyBar
 
 private fun badgeIcon(key: String): ImageVector = when (key) {
@@ -60,6 +61,7 @@ fun RewardsScreen(
     profile: UserProfile,
     onSelectTheme: (String) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val journeyPct = profile.journeyPercent.toInt().coerceIn(0, 100)
     val unlockedSet = profile.unlockedBadges.toSet()
 
@@ -77,13 +79,13 @@ fun RewardsScreen(
             item {
                 Column {
                     Text(
-                        text = "Rewards & Mastery",
+                        text = strings.rewardsTitle,
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Every quiet check-in builds lasting alignment.",
+                        text = strings.rewardsSubtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -112,7 +114,7 @@ fun RewardsScreen(
                                 modifier = Modifier.size(28.dp)
                             )
                             Text(
-                                text = "Path to Elwazn Mastery",
+                                text = strings.rewardsPath,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
@@ -135,7 +137,7 @@ fun RewardsScreen(
                         verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
                         Text(
-                            text = "Milestone Ladder",
+                            text = strings.rewardsLadder,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(bottom = 14.dp)

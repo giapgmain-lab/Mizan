@@ -46,6 +46,14 @@ import {
   ensureChecklist
 } from "./checklist-catalog.js";
 import { DO_YOU_KNOW_VERSES, SECTION_VERSES } from "./verses.js";
+import {
+  LANGUAGES,
+  applyDocumentLanguage,
+  getLanguageMeta,
+  loadSavedLang,
+  saveLang,
+  t
+} from "./i18n.js";
 
 const PILLARS = [
   { id: "MIND", label: "Mind & Reflection", short: "Mind", color: "#4B7A67" },
@@ -96,8 +104,13 @@ const state = {
   expandedId: null,
   auditMood: "STEADY",
   resetLoading: false,
+  lang: loadSavedLang(),
   unsubscribers: []
 };
+
+function tr(key, fallback) {
+  return t(state.lang, key, fallback);
+}
 
 const isConfigReady = Boolean(
   firebaseConfig.apiKey &&
@@ -110,6 +123,9 @@ let app = null;
 let auth = null;
 let db = null;
 let webAiModel = null;
+let webAiFallbackModel = null;
+let webAiInitError = "";
+let advisorThinking = false;
 let isCreateEmailAccount = false;
 let dykTimer = null;
 let dykInitialTimer = null;
@@ -174,9 +190,9 @@ function shortDayLabel(key) {
 
 function greetingForNow() {
   const h = new Date().getHours();
-  if (h >= 4 && h <= 11) return "Good morning";
-  if (h >= 12 && h <= 16) return "Good afternoon";
-  return "Good evening";
+  if (h >= 4 && h <= 11) return tr("greet_morning", "Good morning");
+  if (h >= 12 && h <= 16) return tr("greet_afternoon", "Good afternoon");
+  return tr("greet_evening", "Good evening");
 }
 
 function pillarMeta(raw) {
@@ -230,33 +246,46 @@ async function initFirebase() {
   auth = getAuth(app);
   db = getFirestore(app, FIRESTORE_DATABASE_ID);
 
-  if (RECAPTCHA_SITE_KEY && effectiveConfig.appId) {
+  const ADVISOR_SYSTEM_INSTRUCTION =
+    "You are Elwazn, a calm, clear, practical daily Quranic accountability and lifestyle coach for modern Muslims. Derive all ethical, spiritual, and lifestyle guidance strictly from the direct text and universal principles of the Quran. Never cite Hadith, classical dogma, or invent extra prohibitions (for example, the Quran prohibits taking/charging usury, not paying it in ordinary modern financial systems). Use concrete modern-day examples and short, practical, non-lecturing sentences.";
+
+  if (effectiveConfig.apiKey && effectiveConfig.projectId) {
     try {
-      const { initializeAppCheck, ReCaptchaEnterpriseProvider } = await import(
-        "https://www.gstatic.com/firebasejs/12.1.0/firebase-app-check.js"
-      );
+      if (RECAPTCHA_SITE_KEY && effectiveConfig.appId) {
+        const { initializeAppCheck, ReCaptchaEnterpriseProvider } = await import(
+          "https://www.gstatic.com/firebasejs/12.1.0/firebase-app-check.js"
+        );
+        initializeAppCheck(app, {
+          provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
+          isTokenAutoRefreshEnabled: true
+        });
+      }
       const { getAI, getGenerativeModel, GoogleAIBackend } = await import(
         "https://www.gstatic.com/firebasejs/12.1.0/firebase-ai.js"
       );
-      initializeAppCheck(app, {
-        provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
-        isTokenAutoRefreshEnabled: true
-      });
       const ai = getAI(app, { backend: new GoogleAIBackend() });
       webAiModel = getGenerativeModel(ai, {
-        model: "gemini-3.5-flash-lite",
-        systemInstruction:
-          "You are Elwazn, a calm, clear, practical daily Quranic accountability and lifestyle coach for modern Muslims. Derive all ethical, spiritual, and lifestyle guidance strictly from the direct text and universal principles of the Quran. Never cite Hadith, classical dogma, or invent extra prohibitions (for example, the Quran prohibits taking/charging usury, not paying it in ordinary modern financial systems). Use concrete modern-day examples and short, practical, non-lecturing sentences."
+        model: "gemini-4-hydrogen",
+        systemInstruction: ADVISOR_SYSTEM_INSTRUCTION
       });
-    } catch (_) {
+      webAiFallbackModel = getGenerativeModel(ai, {
+        model: "gemini-3.5-flash-lite",
+        systemInstruction: ADVISOR_SYSTEM_INSTRUCTION
+      });
+      webAiInitError = "";
+    } catch (err) {
       webAiModel = null;
+      webAiFallbackModel = null;
+      webAiInitError = err?.message || "Could not initialize Elwazn AI on web.";
     }
   }
 
   document.getElementById("settings-db-id").textContent = FIRESTORE_DATABASE_ID;
   document.getElementById("advisor-ai-note").textContent = webAiModel
-    ? "Live AI Advisor and Reset Plan generation connected and synced with Elwazn mobile."
-    : "Data syncs live with Elwazn mobile. Add RECAPTCHA_SITE_KEY in web/firebase-config.js to enable direct AI Advisor & Reset Plan generation on web.";
+    ? (RECAPTCHA_SITE_KEY && effectiveConfig.appId
+        ? "Live AI Advisor connected with App Check and synced with Elwazn mobile."
+        : "Connected to Firebase AI Logic (if requests return 403/App Check, add your Web App appId & RECAPTCHA_SITE_KEY in web/firebase-config.js).")
+    : (webAiInitError || "Add your Firebase Web App appId (and RECAPTCHA_SITE_KEY if App Check is enforced) in web/firebase-config.js.");
 
   onAuthStateChanged(auth, async (user) => {
     teardownListeners();
@@ -508,20 +537,21 @@ function renderToday() {
 
   const name = (profile?.displayName || state.user?.displayName || "Friend").split(" ")[0];
   document.getElementById("greeting-label").textContent = greetingForNow();
-  document.getElementById("greeting-name").textContent = `Salam, ${name}`;
-  document.getElementById("streak-pill").textContent = `${profile?.currentStreak ?? 0}-day streak`;
-  document.getElementById("grace-pill").textContent = `${profile?.graceTokens ?? 2} Grace`;
+  document.getElementById("greeting-name").textContent = `${tr("salam_prefix", "Salam,")} ${name}`;
+  document.getElementById("streak-pill").textContent = `${profile?.currentStreak ?? 0} ${tr("streak_suffix", "day streak")}`;
+  document.getElementById("grace-pill").textContent = `${profile?.graceTokens ?? 2} ${tr("grace_suffix", "Grace")}`;
 
   const resetActive = Boolean(plan && (plan.resetModeActive || score.needsReset || profile?.resetModeActive));
   document.getElementById("reset-badge-pill").classList.toggle("hidden", !resetActive);
+  document.getElementById("reset-badge-pill").textContent = tr("reset_active", "Reset Active");
 
   const totalPenalties = Number(profile?.totalPenalties ?? 0);
   const penPill = document.getElementById("penalties-pill");
   penPill.classList.toggle("hidden", totalPenalties <= 0);
-  penPill.textContent = `${totalPenalties} Resets`;
+  penPill.textContent = `${totalPenalties} ${tr("resets_suffix", "Resets")}`;
 
   const pct = Math.max(0, Math.min(100, Number(profile?.journeyPercent ?? 0)));
-  document.getElementById("journey-label").textContent = `${pct}% to Mastery`;
+  document.getElementById("journey-label").textContent = `${pct}% ${tr("to_mastery", "to Mastery")}`;
   document.getElementById("journey-fill").style.width = `${Math.max(2, pct)}%`;
 
   const circumference = 314.16;
@@ -531,15 +561,15 @@ function renderToday() {
   document.getElementById("today-ring-pct").textContent = `${score.completionPercent}%`;
   document.getElementById("today-ring-pct").style.color = score.needsReset ? "var(--error)" : "var(--primary)";
   document.getElementById("today-ring-count").textContent =
-    score.penaltyPoints > 0 ? `-${score.penaltyPoints}% pen.` : "Today";
+    score.penaltyPoints > 0 ? `-${score.penaltyPoints}%` : tr("today_word", "Today");
 
   document.getElementById("today-pace-subtitle").textContent =
-    `Prayers ${score.prayersDone}/${score.prayersTotal} • Must-Do ${score.mustDosDone}/${score.mustDosTotal}`;
+    `${tr("prayers_word", "Prayers")} ${score.prayersDone}/${score.prayersTotal} • ${tr("mustdo_word", "Must-Do")} ${score.mustDosDone}/${score.mustDosTotal}`;
   const boundaryNode = document.getElementById("today-boundary-status");
   boundaryNode.textContent =
     score.avoidBrokenCount === 0
-      ? `Boundaries clear: ${score.avoidTotal}/${score.avoidTotal} protected`
-      : `Must-Avoid slips: ${score.avoidBrokenCount} (reset at ${MUST_AVOID_RESET_THRESHOLD})`;
+      ? `${tr("boundaries_clear", "Boundaries clear:")} ${score.avoidTotal}/${score.avoidTotal}`
+      : `${tr("slips_label", "Must-Avoid slips:")} ${score.avoidBrokenCount} (${MUST_AVOID_RESET_THRESHOLD})`;
   boundaryNode.style.color = score.avoidBrokenCount > 0 ? "var(--error)" : "var(--primary)";
 
   const energy = ALLOWED_ENERGY.has(plan?.energyLevel) ? plan.energyLevel : "STEADY";
@@ -570,10 +600,10 @@ function renderToday() {
     const buildBtn = document.getElementById("btn-build-reset");
     buildBtn.disabled = state.resetLoading;
     buildBtn.textContent = state.resetLoading
-      ? "Building Reset Plan..."
+      ? "..."
       : hasSummary
-      ? "Refresh Reset Plan"
-      : "Build Reset Plan";
+      ? tr("btn_refresh_reset", "Refresh Reset Plan")
+      : tr("btn_build_reset", "Build Reset Plan");
 
     document
       .getElementById("btn-exit-reset")
@@ -601,9 +631,9 @@ function renderToday() {
   if (state.checklistFilter === "ALL" || state.checklistFilter === "FOCUS") {
     sections.appendChild(
       makeSectionHeader(
-        resetActive ? "Recovery Focus Actions" : "Today's Focus Actions",
-        `${energyLabel} pace • ${tasks.filter((t) => t.done).length}/${tasks.length} done`,
-        `+${FOCUS_ACTION_REWARD_PCT}% each`
+        resetActive ? tr("sec_recovery_focus", "Recovery Focus Actions") : tr("sec_focus", "Today's Focus Actions"),
+        `${energyLabel} • ${tasks.filter((t) => t.done).length}/${tasks.length} ${tr("done_word", "Done")}`,
+        `+${FOCUS_ACTION_REWARD_PCT}% ${tr("each_word", "each")}`
       )
     );
     tasks.forEach((task) => {
@@ -632,7 +662,7 @@ function renderToday() {
       row.append(
         checkBtn,
         main,
-        el("span", `status-tag${task.done ? "" : " pending"}`, task.done ? "Done" : `+${FOCUS_ACTION_REWARD_PCT}%`)
+        el("span", `status-tag${task.done ? "" : " pending"}`, task.done ? tr("done_word", "Done") : `+${FOCUS_ACTION_REWARD_PCT}%`)
       );
       card.appendChild(row);
 
@@ -649,7 +679,7 @@ function renderToday() {
   // 2. Mandatory Prayers
   if (state.checklistFilter === "ALL" || state.checklistFilter === "PRAYERS") {
     sections.appendChild(
-      makeSectionHeader("Mandatory Prayers", `${score.prayersDone}/${score.prayersTotal} prayed`, `+${PRAYER_REWARD_PCT}% each`)
+      makeSectionHeader(tr("sec_prayers", "Mandatory Prayers"), `${score.prayersDone}/${score.prayersTotal} ${tr("prayed_word", "Prayed")}`, `+${PRAYER_REWARD_PCT}% ${tr("each_word", "each")}`)
     );
     const pCard = el("div", `prayer-card${score.prayersDone === score.prayersTotal && score.prayersTotal > 0 ? " complete" : ""}`);
     prayers.forEach((p) => {
@@ -668,7 +698,7 @@ function renderToday() {
       main.appendChild(el("p", "task-title", p.name));
       main.appendChild(el("span", "section-sub", p.windowLabel));
 
-      const tag = el("span", `status-tag${p.done ? "" : " pending"}`, p.done ? "Prayed" : `+${PRAYER_REWARD_PCT}%`);
+      const tag = el("span", `status-tag${p.done ? "" : " pending"}`, p.done ? tr("prayed_word", "Prayed") : `+${PRAYER_REWARD_PCT}%`);
       row.append(checkBtn, main, tag);
       wrap.appendChild(row);
 
@@ -687,11 +717,11 @@ function renderToday() {
   if (state.checklistFilter === "ALL" || state.checklistFilter === "MUST_AVOID") {
     sections.appendChild(
       makeSectionHeader(
-        "Did I break any Must-Avoid?",
+        tr("sec_avoid", "Did I break any Must-Avoid?"),
         score.avoidBrokenCount === 0
-          ? "Tap only if you crossed a boundary today"
-          : `${score.avoidBrokenCount} crossed • ${MUST_AVOID_RESET_THRESHOLD}+ triggers Reset Plan`,
-        `-${AVOID_SLIP_PENALTY_PCT}% slip`,
+          ? `${tr("boundaries_clear", "Boundaries clear:")} ${score.avoidTotal}/${score.avoidTotal}`
+          : `${score.avoidBrokenCount} • ${MUST_AVOID_RESET_THRESHOLD}+ ${tr("reset_active", "Reset Active")}`,
+        `-${AVOID_SLIP_PENALTY_PCT}% ${tr("slip_word", "Slip")}`,
         true
       )
     );
@@ -715,7 +745,7 @@ function renderToday() {
       const titleRow = el("div", "row-between");
       titleRow.style.gap = "8px";
       titleRow.appendChild(el("p", "task-title", item.title));
-      titleRow.appendChild(el("span", `status-tag${broken ? " slip" : ""}`, broken ? `Slip -${AVOID_SLIP_PENALTY_PCT}%` : "Clear"));
+      titleRow.appendChild(el("span", `status-tag${broken ? " slip" : ""}`, broken ? `${tr("slip_word", "Slip")} -${AVOID_SLIP_PENALTY_PCT}%` : tr("clear_word", "Clear")));
       main.appendChild(titleRow);
       if (item.modernExample) main.appendChild(el("p", "avoid-example", item.modernExample));
 
@@ -724,7 +754,7 @@ function renderToday() {
 
       if (state.expandedId === item.id || broken) {
         const detail = el("div", "task-detail");
-        if (item.resetTip) detail.appendChild(el("div", "reset-tip-box", `Reset step: ${item.resetTip}`));
+        if (item.resetTip) detail.appendChild(el("div", "reset-tip-box", item.resetTip));
         if (item.verseRef) detail.appendChild(el("span", "verse-pill", item.verseRef));
         card.appendChild(detail);
       }
@@ -735,7 +765,7 @@ function renderToday() {
   // 3. Must-Do Checklist
   if (state.checklistFilter === "ALL" || state.checklistFilter === "MUST_DO") {
     sections.appendChild(
-      makeSectionHeader("Daily Must-Do Checklist", `${score.mustDosDone}/${score.mustDosTotal} fulfilled`, `+${MUST_DO_REWARD_PCT}% each`)
+      makeSectionHeader(tr("sec_mustdo", "Daily Must-Do Checklist"), `${score.mustDosDone}/${score.mustDosTotal} ${tr("done_word", "Done")}`, `+${MUST_DO_REWARD_PCT}% ${tr("each_word", "each")}`)
     );
     mustDos.forEach((item) => {
       const meta = pillarMeta(item.pillar);
@@ -756,7 +786,7 @@ function renderToday() {
       tag.style.color = meta.color;
       main.appendChild(tag);
 
-      row.append(checkBtn, main, el("span", `status-tag${item.done ? "" : " pending"}`, item.done ? "Done" : `+${MUST_DO_REWARD_PCT}%`));
+      row.append(checkBtn, main, el("span", `status-tag${item.done ? "" : " pending"}`, item.done ? tr("done_word", "Done") : `+${MUST_DO_REWARD_PCT}%`));
       card.appendChild(row);
 
       if (state.expandedId === item.id) {
@@ -1131,12 +1161,12 @@ function renderAudit() {
     document.getElementById("audit-slipped").textContent = audit.whatSlipped || "";
     document.getElementById("audit-tweak").textContent = audit.tomorrowTweak || "";
     document.getElementById("audit-breakdown").classList.remove("hidden");
-    document.getElementById("btn-save-audit").textContent = "Update Today's Audit";
+    document.getElementById("btn-save-audit").textContent = tr("audit_update", "Update Today's Audit");
   } else {
     document.getElementById("audit-breakdown").classList.add("hidden");
     document.getElementById("btn-save-audit").textContent = penaltyApplied
-      ? "Save Audit (Reset Logged)"
-      : "Save Audit (+4% Journey)";
+      ? tr("reset_active", "Reset Plan Active")
+      : tr("audit_save", "Save Audit (+4% Journey)");
   }
 
   document.querySelectorAll("#audit-mood-chips .chip").forEach((btn) => {
@@ -1221,8 +1251,8 @@ function renderProgress() {
   document.getElementById("btn-period-weekly").classList.toggle("active", !isMonthly);
   document.getElementById("btn-period-monthly").classList.toggle("active", isMonthly);
   document.getElementById("chart-title").textContent = isMonthly
-    ? "Daily Completion (30-Day Window)"
-    : "Daily Completion (Last 7 Days)";
+    ? tr("chart_month", "Daily Completion (30-Day Window)")
+    : tr("chart_week", "Daily Completion (Last 7 Days)");
 
   const windowPlans = isMonthly ? state.plans.slice(-30) : state.plans.slice(-7);
   const avg = windowPlans.length
@@ -1359,7 +1389,7 @@ function drawTrendChart(plans, isMonthly) {
 
 function renderRewards() {
   const pct = Math.max(0, Math.min(100, Number(state.profile?.journeyPercent ?? 0)));
-  document.getElementById("rewards-journey-label").textContent = `${pct}% to Mastery`;
+  document.getElementById("rewards-journey-label").textContent = `${pct}% ${tr("to_mastery", "to Mastery")}`;
   document.getElementById("rewards-journey-fill").style.width = `${Math.max(2, pct)}%`;
 
   const ladder = document.getElementById("milestone-ladder");
@@ -1422,11 +1452,73 @@ async function selectTheme(themeId) {
   }
 }
 
+function setAdvisorStatus(msg, isError = false) {
+  const node = document.getElementById("advisor-inline-status");
+  if (!node) return;
+  if (!msg) {
+    node.textContent = "";
+    node.classList.add("hidden");
+    node.classList.remove("error");
+    return;
+  }
+  node.textContent = msg;
+  node.classList.toggle("error", isError);
+  node.classList.remove("hidden");
+}
+
+function describeAdvisorError(err) {
+  const msg = String(err?.message || err?.code || "").toLowerCase();
+  if (msg.includes("app check") || msg.includes("appcheck") || msg.includes("403") || msg.includes("permission")) {
+    return "Web AI verification failed (App Check / HTTP 403). Add your Firebase Web App appId and RECAPTCHA_SITE_KEY in web/firebase-config.js, or ask from the Elwazn Android app.";
+  }
+  if (msg.includes("429") || msg.includes("quota") || msg.includes("rate limit")) {
+    return "Elwazn is briefly busy right now. Please wait a moment and try again.";
+  }
+  if (msg.includes("network") || msg.includes("offline") || msg.includes("failed to fetch")) {
+    return "Please check your internet connection and try again.";
+  }
+  return err?.message || "Could not reach Elwazn right now. Please try again.";
+}
+
+function buildAdvisorChatHistory(messages) {
+  const valid = (Array.isArray(messages) ? messages : [])
+    .filter((m) => typeof m?.text === "string" && m.text.trim().length > 0)
+    .slice(-12);
+  const startIdx = valid.findIndex((m) => m.role === "user");
+  const alternating = [];
+  if (startIdx >= 0) {
+    for (let i = startIdx; i < valid.length; i++) {
+      const role = valid[i].role === "model" ? "model" : "user";
+      const prevRole = alternating.length ? alternating[alternating.length - 1].role : null;
+      if (role !== prevRole) {
+        alternating.push({ role, parts: [{ text: valid[i].text.trim() }] });
+      }
+    }
+  }
+  // Ensure history never ends with a "user" turn right before sending a new user message.
+  while (alternating.length && alternating[alternating.length - 1].role === "user") {
+    alternating.pop();
+  }
+  return alternating;
+}
+
+function isTransientWebAiError(err) {
+  const msg = String(err?.message || err?.code || "").toLowerCase();
+  if (msg.includes("app check") || msg.includes("appcheck") || /\b(400|401|403)\b/.test(msg)) {
+    return false;
+  }
+  return /\b(429|503|504)\b/.test(msg) ||
+    msg.includes("unavailable") ||
+    msg.includes("overloaded") ||
+    msg.includes("quota") ||
+    msg.includes("timeout");
+}
+
 function renderAdvisor() {
   const feed = document.getElementById("advisor-messages");
   const starters = document.getElementById("advisor-starters");
   clear(feed);
-  starters.classList.toggle("hidden", state.messages.length > 0);
+  starters.classList.toggle("hidden", state.messages.length > 0 || advisorThinking);
   state.messages.forEach((m) => {
     const bubble = el("div", `bubble ${m.role === "user" ? "user" : "model"}`);
     bubble.appendChild(el("span", "", m.text));
@@ -1435,16 +1527,50 @@ function renderAdvisor() {
     }
     feed.appendChild(bubble);
   });
+  if (advisorThinking) {
+    feed.appendChild(el("div", "bubble model thinking-bubble", tr("adv_thinking", "Elwazn is thinking...")));
+  }
   feed.scrollTop = feed.scrollHeight;
 }
 
+async function generateWebAdvisorReply(history, question) {
+  const langMeta = getLanguageMeta(state.lang);
+  const prompt =
+    `User question: ${question}\n` +
+    `Respond in ${langMeta.englishName} with calm, practical modern guidance grounded strictly in the Quran (3–5 short sentences or quick steps). ` +
+    "If helpful, end with a concise Surah:Ayah reference.";
+  const models = [webAiModel, webAiFallbackModel].filter(Boolean);
+  let lastErr = null;
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i];
+    try {
+      const chat = model.startChat({ history });
+      const result = await chat.sendMessage(prompt);
+      const reply = (result?.response?.text?.() || "").trim().slice(0, 3800);
+      if (reply) return reply;
+      throw new Error("Elwazn returned an empty reply.");
+    } catch (err) {
+      lastErr = err;
+      if (i === 0 && models.length > 1 && isTransientWebAiError(err)) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr || new Error("Could not reach Elwazn right now.");
+}
+
 async function sendAdvisorQuestion(rawText) {
-  if (!state.user) return;
+  if (!state.user || advisorThinking) return;
   const text = String(rawText || "").trim().slice(0, 1000);
   if (!text) return;
   const uid = state.user.uid;
   const sendBtn = document.getElementById("btn-send-advisor");
+  const priorHistory = buildAdvisorChatHistory(state.messages);
   sendBtn.disabled = true;
+  advisorThinking = true;
+  setAdvisorStatus(tr("adv_thinking", "Elwazn is thinking..."), false);
+  renderAdvisor();
   try {
     await addDoc(collection(db, "users", uid, "advisor_messages"), {
       userId: uid,
@@ -1454,26 +1580,30 @@ async function sendAdvisorQuestion(rawText) {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
-    if (webAiModel) {
-      const result = await webAiModel.generateContent(text);
-      const reply = (result.response.text() || "").trim().slice(0, 3800);
-      if (reply) {
-        await addDoc(collection(db, "users", uid, "advisor_messages"), {
-          userId: uid,
-          role: "model",
-          text: reply,
-          verseRef: "",
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
-        });
-      }
-    } else {
-      showToast("Question saved and synced to Elwazn mobile.");
+    if (!webAiModel) {
+      setAdvisorStatus(
+        webAiInitError ||
+          "Web AI is not configured yet. Add your Firebase Web App appId (and RECAPTCHA_SITE_KEY if App Check is enforced) in web/firebase-config.js, or view the reply on the Elwazn Android app.",
+        true
+      );
+      return;
     }
+    const reply = await generateWebAdvisorReply(priorHistory, text);
+    await addDoc(collection(db, "users", uid, "advisor_messages"), {
+      userId: uid,
+      role: "model",
+      text: reply,
+      verseRef: "",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    setAdvisorStatus("", false);
   } catch (err) {
-    setError("app-error", err?.message || "Could not send message.");
+    setAdvisorStatus(describeAdvisorError(err), true);
   } finally {
+    advisorThinking = false;
     sendBtn.disabled = false;
+    renderAdvisor();
   }
 }
 
@@ -1644,7 +1774,7 @@ function restartDykProgressBar() {
 
 function updateDykPauseButton() {
   const btn = document.getElementById("btn-dyk-pause");
-  if (btn) btn.textContent = dykPaused ? "Resume" : "Pause";
+  if (btn) btn.textContent = dykPaused ? tr("dyk_resume", "Resume") : tr("dyk_pause", "Pause");
   const bar = document.getElementById("dyk-progress-bar");
   if (bar) bar.classList.toggle("paused", dykPaused);
 }
@@ -1769,8 +1899,12 @@ function bindEvents() {
     setError("auth-error", "");
     setAuthStatus("");
     document.getElementById("email-name-group").classList.toggle("hidden", !isCreateEmailAccount);
-    document.getElementById("btn-email-submit").textContent = isCreateEmailAccount ? "Create Account" : "Sign In";
-    document.getElementById("btn-email-mode-toggle").textContent = isCreateEmailAccount ? "Have an account?" : "Create account";
+    document.getElementById("btn-email-submit").textContent = isCreateEmailAccount
+      ? tr("auth_submit_up", "Create Account")
+      : tr("auth_submit_in", "Sign In");
+    document.getElementById("btn-email-mode-toggle").textContent = isCreateEmailAccount
+      ? tr("auth_toggle_in", "Have an account?")
+      : tr("auth_toggle_up", "Create account");
     document.getElementById("btn-forgot-password").classList.toggle("hidden", isCreateEmailAccount);
     document.getElementById("email-password-input").setAttribute(
       "autocomplete",
@@ -1933,6 +2067,63 @@ function bindEvents() {
   document.getElementById("toggle-demo").addEventListener("change", (e) => {
     toggleDemoHistory(Boolean(e.target.checked));
   });
+
+  initLanguageControls();
+}
+
+function getLangSelects() {
+  return [
+    document.getElementById("lang-select-landing"),
+    document.getElementById("lang-select-sidebar"),
+    document.getElementById("lang-select-settings")
+  ].filter(Boolean);
+}
+
+function applyAppLanguage(code, persist = true) {
+  state.lang = persist ? saveLang(code) : getLanguageMeta(code).code;
+  applyDocumentLanguage(state.lang);
+
+  getLangSelects().forEach((sel) => {
+    if (sel.value !== state.lang) sel.value = state.lang;
+  });
+
+  document.querySelectorAll("[data-i18n]").forEach((node) => {
+    node.textContent = tr(node.dataset.i18n, node.textContent);
+  });
+
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => {
+    node.setAttribute("placeholder", tr(node.dataset.i18nPlaceholder, node.getAttribute("placeholder") || ""));
+  });
+
+  document.getElementById("btn-email-submit").textContent = isCreateEmailAccount
+    ? tr("auth_submit_up", "Create Account")
+    : tr("auth_submit_in", "Sign In");
+  document.getElementById("btn-email-mode-toggle").textContent = isCreateEmailAccount
+    ? tr("auth_toggle_in", "Have an account?")
+    : tr("auth_toggle_up", "Create account");
+
+  updateDykPauseButton();
+  renderAll();
+}
+
+function initLanguageControls() {
+  const selects = getLangSelects();
+  selects.forEach((sel) => {
+    clear(sel);
+    LANGUAGES.forEach((lang) => {
+      const opt = document.createElement("option");
+      opt.value = lang.code;
+      opt.textContent = lang.code === "en" ? lang.nativeName : `${lang.nativeName} (${lang.englishName})`;
+      sel.appendChild(opt);
+    });
+    sel.value = state.lang;
+    sel.addEventListener("change", (e) => {
+      applyAppLanguage(e.target.value, true);
+      const meta = getLanguageMeta(state.lang);
+      showToast(`${tr("lang_label", "Language")}: ${meta.nativeName}`);
+    });
+  });
+  applyAppLanguage(state.lang, false);
 }
 
 bindEvents();

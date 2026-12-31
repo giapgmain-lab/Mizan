@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.data.PillarType
+import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.PillarBalanceColor
 import com.example.ui.theme.PillarFinanceColor
 import com.example.ui.theme.PillarIntegrityColor
@@ -154,6 +155,7 @@ fun MasterJourneyBar(
         animationSpec = tween(durationMillis = 480),
         label = "journey_bar"
     )
+    val strings = LocalAppStrings.current
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -161,12 +163,12 @@ fun MasterJourneyBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Master Journey",
+                text = strings.masterJourney,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
             Text(
-                text = "$percent% to Mastery",
+                text = "$percent% ${strings.toMastery}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.tertiary,
                 fontWeight = FontWeight.Bold

@@ -474,26 +474,35 @@ class MizanAiService {
 
     suspend fun askAdvisor(
         history: List<AdvisorMessage>,
-        question: String
+        question: String,
+        languageName: String = "English"
     ): AdvisorReply {
-        val trimmedHistory = history.takeLast(10)
-            .dropWhile { it.role == "model" }
+        val trimmedHistory = history
+            .filter { it.text.isNotBlank() }
+            .takeLast(12)
+            .dropWhile { it.role != "user" }
             .fold(mutableListOf<AdvisorMessage>()) { acc, msg ->
                 val normalizedRole = if (msg.role == "model") "model" else "user"
-                val prevRole = acc.lastOrNull()?.let { if (it.role == "model") "model" else "user" }
+                val prevRole = acc.lastOrNull()?.role
                 if (normalizedRole != prevRole) {
                     acc.add(msg.copy(role = normalizedRole))
                 }
                 acc
             }
+        // Gemini requires multiturn chat history to alternate and never end with a "user" turn
+        // right before sendMessage(prompt) appends the new "user" turn (which caused HTTP 400
+        // whenever a previous question had no reply yet, e.g. from web sync or a failed request).
+        while (trimmedHistory.lastOrNull()?.role == "user") {
+            trimmedHistory.removeAt(trimmedHistory.lastIndex)
+        }
         val chatHistory = trimmedHistory.map { msg ->
             content(role = msg.role) {
-                text(msg.text)
+                text(msg.text.trim())
             }
         }
         val prompt = """
             User question: $question
-            Respond with short, calm, practical modern guidance (3–5 short sentences or quick steps). Include an optional Quran reference in verseRef (e.g., 'Surah 41:34') if naturally helpful, or empty string otherwise.
+            Respond in $languageName with short, calm, practical modern guidance (3–5 short sentences or quick steps). Include an optional Quran reference in verseRef (e.g., 'Surah 41:34') if naturally helpful, or empty string otherwise.
         """.trimIndent()
 
         val raw = runWithFallback(advisorPrimary, advisorFallback) { model ->
@@ -504,7 +513,12 @@ class MizanAiService {
                     val delta = chunk.text
                     if (!delta.isNullOrEmpty()) buffer.append(delta)
                 }
-                buffer.toString()
+                val streamed = buffer.toString()
+                if (streamed.isNotBlank()) {
+                    streamed
+                } else {
+                    model.startChat(history = chatHistory).sendMessage(prompt).text.orEmpty()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -515,10 +529,23 @@ class MizanAiService {
             }
         }
         if (raw.isBlank()) throw IllegalStateException("Advisor returned an empty reply.")
-        val json = JSONObject(raw)
-        return AdvisorReply(
-            text = json.optString("reply", raw).take(3800),
-            verseRef = json.optString("verseRef", "").take(100)
-        )
+        return parseAdvisorReply(raw)
+    }
+
+    private fun parseAdvisorReply(raw: String): AdvisorReply {
+        val cleaned = raw.trim()
+        return try {
+            val json = JSONObject(cleaned)
+            val replyText = json.optString("reply", "").trim().ifBlank { cleaned }
+            AdvisorReply(
+                text = replyText.take(3800),
+                verseRef = json.optString("verseRef", "").trim().take(100)
+            )
+        } catch (_: Exception) {
+            AdvisorReply(
+                text = cleaned.take(3800),
+                verseRef = ""
+            )
+        }
     }
 }

@@ -568,9 +568,9 @@ class MizanViewModel(
         }
     }
 
-    fun sendAdvisorQuestion(question: String) {
+    fun sendAdvisorQuestion(question: String, languageName: String = "English") {
         val trimmed = question.trim()
-        if (trimmed.isEmpty()) return
+        if (trimmed.isEmpty() || _advisorAiState.value is AiActionState.Loading) return
         val history = (messagesState.value as? ResourceState.Success)?.data.orEmpty()
         viewModelScope.launch {
             _advisorAiState.value = AiActionState.Loading
@@ -580,7 +580,7 @@ class MizanViewModel(
                 return@launch
             }
             try {
-                val reply = aiService.askAdvisor(history, trimmed)
+                val reply = aiService.askAdvisor(history, trimmed, languageName)
                 repository.saveAdvisorMessage("model", reply.text, reply.verseRef)
                     .onSuccess { _advisorAiState.value = AiActionState.Idle }
                     .onFailure { err ->

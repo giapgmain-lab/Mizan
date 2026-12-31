@@ -35,6 +35,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,7 +48,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -62,6 +65,12 @@ import com.example.data.MizanAiService
 import com.example.data.MizanRepository
 import com.example.data.ResourceState
 import com.example.data.UserProfile
+import com.example.i18n.AppLanguage
+import com.example.i18n.AppStrings
+import com.example.i18n.AppTranslations
+import com.example.i18n.LanguagePrefs
+import com.example.i18n.LocalAppLanguage
+import com.example.i18n.LocalAppStrings
 import com.example.ui.MizanViewModel
 import com.example.ui.components.CalmingLoadingCard
 import com.example.ui.components.QuietErrorBanner
@@ -80,16 +89,23 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 
 private enum class MizanTab(
-    val label: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
     val testTag: String
 ) {
-    TODAY("Today", Icons.Filled.Home, Icons.Outlined.Home, "tab_today"),
-    AUDIT("EOD Audit", Icons.Filled.CheckCircle, Icons.Outlined.CheckCircle, "tab_audit"),
-    PROGRESS("Progress", Icons.Filled.BarChart, Icons.Outlined.BarChart, "tab_progress"),
-    REWARDS("Rewards", Icons.Filled.WorkspacePremium, Icons.Outlined.WorkspacePremium, "tab_rewards"),
-    ADVISOR("Advisor", Icons.Filled.Forum, Icons.Outlined.Forum, "tab_advisor")
+    TODAY(Icons.Filled.Home, Icons.Outlined.Home, "tab_today"),
+    AUDIT(Icons.Filled.CheckCircle, Icons.Outlined.CheckCircle, "tab_audit"),
+    PROGRESS(Icons.Filled.BarChart, Icons.Outlined.BarChart, "tab_progress"),
+    REWARDS(Icons.Filled.WorkspacePremium, Icons.Outlined.WorkspacePremium, "tab_rewards"),
+    ADVISOR(Icons.Filled.Forum, Icons.Outlined.Forum, "tab_advisor");
+
+    fun label(strings: AppStrings): String = when (this) {
+        TODAY -> strings.tabToday
+        AUDIT -> strings.tabAudit
+        PROGRESS -> strings.tabProgress
+        REWARDS -> strings.tabRewards
+        ADVISOR -> strings.tabAdvisor
+    }
 }
 
 class MainActivity : ComponentActivity() {
@@ -106,6 +122,15 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun MizanRootApp() {
+    val context = LocalContext.current
+    var selectedLanguage by remember { mutableStateOf(LanguagePrefs.load(context)) }
+    val strings = remember(selectedLanguage) { AppTranslations.forLanguage(selectedLanguage) }
+    val layoutDirection = if (selectedLanguage.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+    val onLanguageSelected: (AppLanguage) -> Unit = { lang ->
+        selectedLanguage = lang
+        LanguagePrefs.save(context, lang)
+    }
+
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
@@ -115,43 +140,55 @@ private fun MizanRootApp() {
         onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
-    val user = currentUser
-    if (user == null) {
-        MizanTheme(themeId = "sage") {
-            AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
-        }
-    } else {
-        key(user.uid) {
-            val viewModel: MizanViewModel = viewModel(
-                key = user.uid,
-                factory = viewModelFactory {
-                    initializer {
-                        val app = checkNotNull(this[APPLICATION_KEY]) {
-                            "APPLICATION_KEY missing from CreationExtras"
+    CompositionLocalProvider(
+        LocalAppLanguage provides selectedLanguage,
+        LocalAppStrings provides strings,
+        LocalLayoutDirection provides layoutDirection
+    ) {
+        val user = currentUser
+        if (user == null) {
+            MizanTheme(themeId = "sage") {
+                AuthScreen(
+                    currentLanguage = selectedLanguage,
+                    onLanguageSelected = onLanguageSelected,
+                    onAuthSuccess = { currentUser = Firebase.auth.currentUser }
+                )
+            }
+        } else {
+            key(user.uid) {
+                val viewModel: MizanViewModel = viewModel(
+                    key = user.uid,
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY]) {
+                                "APPLICATION_KEY missing from CreationExtras"
+                            }
+                            val databaseId = app.getString(R.string.firestore_database_id)
+                            val db = FirebaseFirestore.getInstance(databaseId)
+                            val safeDisplayName = user.displayName?.takeIf { it.isNotBlank() }
+                                ?: user.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
+                                ?: user.phoneNumber?.takeIf { it.isNotBlank() }
+                                ?: "Friend"
+                            MizanViewModel(
+                                repository = MizanRepository(db),
+                                aiService = MizanAiService(),
+                                currentUserId = user.uid,
+                                initialDisplayName = safeDisplayName
+                            )
                         }
-                        val databaseId = app.getString(R.string.firestore_database_id)
-                        val db = FirebaseFirestore.getInstance(databaseId)
-                        val safeDisplayName = user.displayName?.takeIf { it.isNotBlank() }
-                            ?: user.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
-                            ?: user.phoneNumber?.takeIf { it.isNotBlank() }
-                            ?: "Friend"
-                        MizanViewModel(
-                            repository = MizanRepository(db),
-                            aiService = MizanAiService(),
-                            currentUserId = user.uid,
-                            initialDisplayName = safeDisplayName
-                        )
                     }
-                }
-            )
-            val safeFallback = user.displayName?.takeIf { it.isNotBlank() }
-                ?: user.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
-                ?: user.phoneNumber?.takeIf { it.isNotBlank() }
-                ?: "Friend"
-            MizanAuthenticatedApp(
-                viewModel = viewModel,
-                fallbackName = safeFallback
-            )
+                )
+                val safeFallback = user.displayName?.takeIf { it.isNotBlank() }
+                    ?: user.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
+                    ?: user.phoneNumber?.takeIf { it.isNotBlank() }
+                    ?: "Friend"
+                MizanAuthenticatedApp(
+                    viewModel = viewModel,
+                    fallbackName = safeFallback,
+                    currentLanguage = selectedLanguage,
+                    onLanguageSelected = onLanguageSelected
+                )
+            }
         }
     }
 }
@@ -159,8 +196,11 @@ private fun MizanRootApp() {
 @Composable
 private fun MizanAuthenticatedApp(
     viewModel: MizanViewModel,
-    fallbackName: String
+    fallbackName: String,
+    currentLanguage: AppLanguage,
+    onLanguageSelected: (AppLanguage) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -210,7 +250,7 @@ private fun MizanAuthenticatedApp(
                             .padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CalmingLoadingCard("Preparing your calm space...")
+                        CalmingLoadingCard(strings.loadingSpace)
                     }
                 }
 
@@ -277,18 +317,19 @@ private fun MizanAuthenticatedApp(
                                         ) {
                                             MizanTab.entries.forEach { tab ->
                                                 val selected = currentTab == tab
+                                                val tabLabel = tab.label(strings)
                                                 NavigationBarItem(
                                                     selected = selected,
                                                     onClick = { currentTab = tab },
                                                     icon = {
                                                         Icon(
                                                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                            contentDescription = tab.label
+                                                            contentDescription = tabLabel
                                                         )
                                                     },
                                                     label = {
                                                         Text(
-                                                            text = tab.label,
+                                                            text = tabLabel,
                                                             style = MaterialTheme.typography.labelSmall,
                                                             maxLines = 1
                                                         )
@@ -317,16 +358,17 @@ private fun MizanAuthenticatedApp(
                                         ) {
                                             MizanTab.entries.forEach { tab ->
                                                 val selected = currentTab == tab
+                                                val tabLabel = tab.label(strings)
                                                 NavigationRailItem(
                                                     selected = selected,
                                                     onClick = { currentTab = tab },
                                                     icon = {
                                                         Icon(
                                                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                            contentDescription = tab.label
+                                                            contentDescription = tabLabel
                                                         )
                                                     },
-                                                    label = { Text(tab.label) },
+                                                    label = { Text(tabLabel) },
                                                     modifier = Modifier.testTag(tab.testTag)
                                                 )
                                             }
@@ -388,7 +430,9 @@ private fun MizanAuthenticatedApp(
                                             MizanTab.ADVISOR -> AdvisorScreen(
                                                 messages = allMessages,
                                                 advisorState = advisorAiState,
-                                                onSendQuestion = { q -> viewModel.sendAdvisorQuestion(q) },
+                                                onSendQuestion = { q ->
+                                                    viewModel.sendAdvisorQuestion(q, currentLanguage.englishName)
+                                                },
                                                 onClearHistory = { viewModel.clearAdvisorChat() },
                                                 onClearError = { viewModel.clearAdvisorError() }
                                             )
@@ -401,6 +445,8 @@ private fun MizanAuthenticatedApp(
                         if (showSettings) {
                             SettingsBottomSheet(
                                 profile = activeProfile,
+                                currentLanguage = currentLanguage,
+                                onLanguageSelected = onLanguageSelected,
                                 isBusy = isSettingsBusy,
                                 onDismiss = { showSettings = false },
                                 onToggleDemoData = { enable -> viewModel.toggleDemoData(enable) },

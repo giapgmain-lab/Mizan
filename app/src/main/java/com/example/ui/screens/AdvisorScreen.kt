@@ -57,14 +57,9 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.AdvisorMessage
+import com.example.i18n.LocalAppStrings
 import com.example.ui.AiActionState
 import com.example.ui.components.QuietErrorBanner
-
-private val starterPrompts = listOf(
-    "How do I handle a toxic coworker?",
-    "How should I approach a mortgage or modern banking?",
-    "I feel burned out and distracted"
-)
 
 @Composable
 fun AdvisorScreen(
@@ -74,6 +69,14 @@ fun AdvisorScreen(
     onClearHistory: () -> Unit,
     onClearError: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
+    val starterPrompts = remember(strings) {
+        listOf(
+            strings.advisorStarter1,
+            strings.advisorStarter2,
+            strings.advisorStarter3
+        )
+    }
     var draft by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
     val isSending = advisorState is AiActionState.Loading
@@ -138,12 +141,12 @@ fun AdvisorScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Ask Elwazn",
+                            text = strings.advisorTitle,
                             style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Calm, practical guidance for modern life.",
+                            text = strings.advisorSubtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -211,35 +214,39 @@ fun AdvisorScreen(
                         AdvisorBubble(msg)
                     }
                 }
+            }
 
-                if (isSending) {
-                    item {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = "Elwazn is thinking...",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+            if (isSending) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 6.dp)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = strings.advisorThinking,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
+            }
 
-                if (advisorState is AiActionState.Error) {
-                    item {
-                        QuietErrorBanner(
-                            message = advisorState.message,
-                            onDismiss = onClearError
-                        )
-                    }
+            if (advisorState is AiActionState.Error) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                ) {
+                    QuietErrorBanner(
+                        message = advisorState.message,
+                        onDismiss = onClearError
+                    )
                 }
             }
 
@@ -259,7 +266,7 @@ fun AdvisorScreen(
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { if (it.length <= 1000) draft = it },
-                        placeholder = { Text("Ask anything on your mind...") },
+                        placeholder = { Text(strings.advisorHint) },
                         singleLine = false,
                         maxLines = 3,
                         shape = RoundedCornerShape(18.dp),

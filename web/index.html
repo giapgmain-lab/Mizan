@@ -38,13 +38,19 @@
         </a>
 
         <nav class="lp-nav-links" aria-label="Page sections">
-          <a href="#what-is">What It Is</a>
-          <a href="#how-to-use">How It Works</a>
-          <a href="#why-created">Why Elwazn</a>
-          <a href="#who-for">Who It's For</a>
+          <a href="#what-is" data-i18n="nav_what">What It Is</a>
+          <a href="#how-to-use" data-i18n="nav_how">How It Works</a>
+          <a href="#why-created" data-i18n="nav_why">Why Elwazn</a>
+          <a href="#who-for" data-i18n="nav_who">Who It's For</a>
         </nav>
 
-        <a href="#signin-card" class="lp-nav-cta">Sign In</a>
+        <div class="lp-nav-actions">
+          <label class="lang-picker lp-lang-picker" aria-label="Select language">
+            <span class="lang-icon" aria-hidden="true">🌐</span>
+            <select id="lang-select-landing" class="lang-select" aria-label="Language"></select>
+          </label>
+          <a href="#signin-card" class="lp-nav-cta" data-i18n="nav_signin">Sign In</a>
+        </div>
       </div>
     </header>
 
@@ -55,47 +61,47 @@
           <div class="lp-hero-copy">
             <p class="lp-eyebrow">
               <span class="lp-eyebrow-line" aria-hidden="true"></span>
-              Contemporary Quranic Accountability
+              <span data-i18n="hero_eyebrow">Contemporary Quranic Accountability</span>
             </p>
 
             <div class="lp-calligraphy-hero">
               <p class="calligraphy lp-ayah-ar" lang="ar" dir="rtl">وَالسَّمَاءَ رَفَعَهَا وَوَضَعَ الْمِيزَانَ</p>
-              <p class="lp-ayah-tr">&ldquo;And the heaven He raised and established the balance.&rdquo; &mdash; Surah Ar-Rahman, 55:7</p>
+              <p class="lp-ayah-tr" data-i18n="hero_ayah_tr">&ldquo;And the heaven He raised and established the balance.&rdquo; &mdash; Surah Ar-Rahman, 55:7</p>
             </div>
 
             <h1 class="display-serif lp-h1">
-              Live a clear, balanced<br />
-              <em>Quranic life</em> in the modern world.
+              <span data-i18n="hero_h1_pre">Live a clear, balanced</span><br />
+              <em data-i18n="hero_h1_em">Quranic life</em> <span data-i18n="hero_h1_post">in the modern world.</span>
             </h1>
 
-            <p class="lp-lead">
-              <strong>Elwazn</strong> translates timeless Quranic guidance into one calm daily checklist &mdash; built for modern work, digital habits, finance, family life, and honest self-accountability.
+            <p class="lp-lead" data-i18n="hero_lead">
+              Elwazn translates timeless Quranic guidance into one calm daily checklist &mdash; built for modern work, digital habits, finance, family life, and honest self-accountability.
             </p>
 
             <div class="lp-hero-actions">
-              <a href="#signin-card" class="lp-btn-gold">Start Your Daily Checklist</a>
-              <a href="#how-to-use" class="lp-btn-outline">See How It Works</a>
+              <a href="#signin-card" class="lp-btn-gold" data-i18n="hero_cta_primary">Start Your Daily Checklist</a>
+              <a href="#how-to-use" class="lp-btn-outline" data-i18n="hero_cta_secondary">See How It Works</a>
             </div>
 
             <div class="lp-metrics-strip">
               <div class="lp-metric">
                 <strong class="display-serif">5</strong>
-                <span>Daily Prayers</span>
+                <span data-i18n="m_prayers">Daily Prayers</span>
               </div>
               <div class="lp-metric-sep" aria-hidden="true"></div>
               <div class="lp-metric">
                 <strong class="display-serif">10</strong>
-                <span>Must-Do Duties</span>
+                <span data-i18n="m_mustdo">Must-Do Duties</span>
               </div>
               <div class="lp-metric-sep" aria-hidden="true"></div>
               <div class="lp-metric">
                 <strong class="display-serif">12</strong>
-                <span>Must-Avoid Lines</span>
+                <span data-i18n="m_mustavoid">Must-Avoid Lines</span>
               </div>
               <div class="lp-metric-sep" aria-hidden="true"></div>
               <div class="lp-metric">
-                <strong class="display-serif">Live</strong>
-                <span>Android &amp; Web Sync</span>
+                <strong class="display-serif" data-i18n="m_live">Live</strong>
+                <span data-i18n="m_sync">Android &amp; Web Sync</span>
               </div>
             </div>
           </div>
@@ -104,13 +110,13 @@
           <div id="signin-card" class="auth-card lp-auth-card">
             <div class="lp-auth-head">
               <span class="lp-auth-ar calligraphy" lang="ar" dir="rtl">بِسْمِ اللَّهِ</span>
-              <h2 class="display-serif lp-auth-title">Welcome to Elwazn</h2>
-              <p class="lp-auth-sub">Sign in to sync your daily checklist across Android &amp; web.</p>
+              <h2 class="display-serif lp-auth-title" data-i18n="auth_title">Welcome to Elwazn</h2>
+              <p class="lp-auth-sub" data-i18n="auth_sub">Sign in to sync your daily checklist across Android &amp; web.</p>
             </div>
 
             <div class="auth-tabs" role="tablist" aria-label="Sign-in methods">
-              <button class="auth-tab active" data-auth-tab="google" type="button" role="tab" aria-selected="true">Google</button>
-              <button class="auth-tab" data-auth-tab="email" type="button" role="tab" aria-selected="false">Email</button>
+              <button class="auth-tab active" data-auth-tab="google" type="button" role="tab" aria-selected="true" data-i18n="auth_tab_google">Google</button>
+              <button class="auth-tab" data-auth-tab="email" type="button" role="tab" aria-selected="false" data-i18n="auth_tab_email">Email</button>
             </div>
 
             <div id="config-notice" class="notice-banner hidden"></div>
@@ -119,8 +125,8 @@
 
             <!-- Google Auth Panel -->
             <div id="auth-panel-google" class="auth-panel active">
-              <p class="lp-auth-note">Recommended for instant two-way sync with the Elwazn Android app.</p>
-              <button id="btn-google-signin" class="btn-primary btn-lg" type="button">
+              <p class="lp-auth-note" data-i18n="auth_google_note">Recommended for instant two-way sync with the Elwazn Android app.</p>
+              <button id="btn-google-signin" class="btn-primary btn-lg" type="button" data-i18n="auth_google_btn">
                 Sign in with Google
               </button>
             </div>
@@ -128,27 +134,27 @@
             <!-- Email / Password Auth Panel -->
             <form id="auth-panel-email" class="auth-panel hidden" novalidate>
               <div id="email-name-group" class="field-group hidden">
-                <label for="email-name-input">Display name (optional)</label>
-                <input id="email-name-input" type="text" maxlength="80" placeholder="Your name" autocomplete="name" />
+                <label for="email-name-input" data-i18n="auth_name_lbl">Display name (optional)</label>
+                <input id="email-name-input" type="text" maxlength="80" placeholder="Your name" data-i18n-placeholder="auth_name_ph" autocomplete="name" />
               </div>
               <div class="field-group">
-                <label for="email-address-input">Email address</label>
-                <input id="email-address-input" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email" required />
+                <label for="email-address-input" data-i18n="auth_email_lbl">Email address</label>
+                <input id="email-address-input" type="email" maxlength="254" placeholder="you@example.com" data-i18n-placeholder="auth_email_ph" autocomplete="email" required />
               </div>
               <div class="field-group">
-                <label for="email-password-input">Password</label>
-                <input id="email-password-input" type="password" minlength="6" placeholder="At least 6 characters" autocomplete="current-password" required />
+                <label for="email-password-input" data-i18n="auth_pass_lbl">Password</label>
+                <input id="email-password-input" type="password" minlength="6" placeholder="At least 6 characters" data-i18n-placeholder="auth_pass_ph" autocomplete="current-password" required />
               </div>
-              <button id="btn-email-submit" class="btn-primary btn-lg" type="submit">
+              <button id="btn-email-submit" class="btn-primary btn-lg" type="submit" data-i18n="auth_submit_in">
                 Sign In
               </button>
               <div class="auth-links-row">
-                <button id="btn-email-mode-toggle" class="btn-link" type="button">Create account</button>
-                <button id="btn-forgot-password" class="btn-link" type="button">Forgot password?</button>
+                <button id="btn-email-mode-toggle" class="btn-link" type="button" data-i18n="auth_toggle_up">Create account</button>
+                <button id="btn-forgot-password" class="btn-link" type="button" data-i18n="auth_forgot">Forgot password?</button>
               </div>
             </form>
 
-            <p class="auth-foot">Private, encrypted per-account sync. Sign in with the same method on Android &amp; web.</p>
+            <p class="auth-foot" data-i18n="auth_foot">Private, encrypted per-account sync. Sign in with the same method on Android &amp; web.</p>
           </div>
         </div>
       </section>
@@ -164,7 +170,7 @@
             />
             <div class="lp-image-caption">
               <p class="calligraphy lp-caption-ar" lang="ar" dir="rtl">إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ</p>
-              <p class="lp-caption-en">&ldquo;Indeed, prayer restrains from immorality and wrongdoing.&rdquo; &mdash; Surah Al-Ankabut, 29:45</p>
+              <p class="lp-caption-en" data-i18n="caption_tr">&ldquo;Indeed, prayer restrains from immorality and wrongdoing.&rdquo; &mdash; Surah Al-Ankabut, 29:45</p>
             </div>
           </div>
         </div>
@@ -174,10 +180,10 @@
       <section id="what-is" class="lp-section">
         <div class="lp-container">
           <div class="lp-section-head">
-            <p class="lp-eyebrow centered">What Is Elwazn?</p>
-            <h2 class="display-serif lp-h2">Faith made clear for everyday life.</h2>
-            <p class="lp-section-sub">
-              <strong>Elwazn</strong> (<em>&ldquo;The Measure&rdquo;</em>) is a personal Quranic accountability companion for modern Muslims. It strips away noise and brings your entire day into three calm, measurable commitments &mdash; grounded directly in the Quran with practical contemporary examples.
+            <p class="lp-eyebrow centered" data-i18n="what_eyebrow">What Is Elwazn?</p>
+            <h2 class="display-serif lp-h2" data-i18n="what_h2">Faith made clear for everyday life.</h2>
+            <p class="lp-section-sub" data-i18n="what_sub">
+              Elwazn (&ldquo;The Measure&rdquo;) is a personal Quranic accountability companion for modern Muslims. It strips away noise and brings your entire day into three calm, measurable commitments &mdash; grounded directly in the Quran with practical contemporary examples.
             </p>
           </div>
 
@@ -185,24 +191,24 @@
             <article class="lp-pillar-card">
               <span class="lp-card-index display-serif">01</span>
               <span class="lp-card-ar calligraphy" lang="ar" dir="rtl">الصَّلَوَاتُ الْخَمْسُ</span>
-              <h3 class="display-serif">5 Mandatory Daily Prayers</h3>
-              <p>Fajr, Dhuhr, Asr, Maghrib, and Isha &mdash; anchored calmly into modern schedules, meetings, classes, and commutes so your day always returns to stillness.</p>
+              <h3 class="display-serif" data-i18n="p1_title">5 Mandatory Daily Prayers</h3>
+              <p data-i18n="p1_body">Fajr, Dhuhr, Asr, Maghrib, and Isha &mdash; anchored calmly into modern schedules, meetings, classes, and commutes so your day always returns to stillness.</p>
               <span class="lp-verse-pill">Surah 2:238 &middot; 29:45</span>
             </article>
 
             <article class="lp-pillar-card">
               <span class="lp-card-index display-serif">02</span>
               <span class="lp-card-ar calligraphy" lang="ar" dir="rtl">الْوَاجِبَاتُ الْيَوْمِيَّةُ</span>
-              <h3 class="display-serif">10 Core Must-Do Obligations</h3>
-              <p>Truthfulness, keeping promises, caring for parents, charity, fairness at work, patience, gratitude, and mindful restraint &mdash; paired with crisp modern-life actions.</p>
+              <h3 class="display-serif" data-i18n="p2_title">10 Core Must-Do Obligations</h3>
+              <p data-i18n="p2_body">Truthfulness, keeping promises, caring for parents, charity, fairness at work, patience, gratitude, and mindful restraint &mdash; paired with crisp modern-life actions.</p>
               <span class="lp-verse-pill">Surah 17:23&ndash;35 &middot; 16:90</span>
             </article>
 
             <article class="lp-pillar-card">
               <span class="lp-card-index display-serif">03</span>
               <span class="lp-card-ar calligraphy" lang="ar" dir="rtl">الْحُدُودُ الْوَاضِحَةُ</span>
-              <h3 class="display-serif">12 Must-Avoid Boundaries</h3>
-              <p>Honest tracking of clear Quranic red lines &mdash; deception, backbiting, arrogance, exploiting others with usury, injustice, and distraction &mdash; with calm recovery plans.</p>
+              <h3 class="display-serif" data-i18n="p3_title">12 Must-Avoid Boundaries</h3>
+              <p data-i18n="p3_body">Honest tracking of clear Quranic red lines &mdash; deception, backbiting, arrogance, exploiting others with usury, injustice, and distraction &mdash; with calm recovery plans.</p>
               <span class="lp-verse-pill">Surah 49:11&ndash;12 &middot; 2:275</span>
             </article>
           </div>
@@ -214,12 +220,12 @@
         <div class="lp-container">
           <div class="lp-preview-split">
             <div class="lp-preview-copy">
-              <p class="lp-eyebrow">Interactive Preview</p>
-              <h2 class="display-serif lp-h2">Calm clarity in every single check-in.</h2>
-              <p class="lp-body-copy">
-                Every item in Elwazn explains <em>why it matters today</em> with a direct Surah reference and a real contemporary example &mdash; whether you are negotiating a contract, replying to a difficult message, or winding down from late-night scrolling.
+              <p class="lp-eyebrow" data-i18n="prev_eyebrow">Interactive Preview</p>
+              <h2 class="display-serif lp-h2" data-i18n="prev_h2">Calm clarity in every single check-in.</h2>
+              <p class="lp-body-copy" data-i18n="prev_body1">
+                Every item in Elwazn explains why it matters today with a direct Surah reference and a real contemporary example &mdash; whether you are negotiating a contract, replying to a difficult message, or winding down from late-night scrolling.
               </p>
-              <p class="lp-body-copy">
+              <p class="lp-body-copy" data-i18n="prev_body2">
                 Try tapping an item on the right to feel how effortless daily accountability becomes.
               </p>
               <div class="lp-ornament" aria-hidden="true">
@@ -227,14 +233,14 @@
                 <span class="lp-ornament-diamond"></span>
                 <span class="lp-ornament-line"></span>
               </div>
-              <p class="lp-mini-note">This is an interactive sample preview. Sign in above to track your real synced daily plan.</p>
+              <p class="lp-mini-note" data-i18n="prev_note">This is an interactive sample preview. Sign in above to track your real synced daily plan.</p>
             </div>
 
             <div class="lp-preview-card" aria-label="Sample Elwazn daily checklist preview">
               <div class="lp-preview-top">
                 <div>
-                  <span class="lp-preview-label">Sample Day</span>
-                  <h3 class="display-serif">Today's Balance</h3>
+                  <span class="lp-preview-label" data-i18n="prev_label">Sample Day</span>
+                  <h3 class="display-serif" data-i18n="prev_title">Today's Balance</h3>
                 </div>
                 <span id="lp-preview-score" class="lp-preview-badge">2 of 4</span>
               </div>
@@ -279,9 +285,9 @@
       <section id="how-to-use" class="lp-section">
         <div class="lp-container">
           <div class="lp-section-head">
-            <p class="lp-eyebrow centered">How To Use Elwazn</p>
-            <h2 class="display-serif lp-h2">Four simple steps, every single day.</h2>
-            <p class="lp-section-sub">
+            <p class="lp-eyebrow centered" data-i18n="how_eyebrow">How To Use Elwazn</p>
+            <h2 class="display-serif lp-h2" data-i18n="how_h2">Four simple steps, every single day.</h2>
+            <p class="lp-section-sub" data-i18n="how_sub">
               Designed to take less than three minutes a day while building lasting discipline, honesty, and peace of mind.
             </p>
           </div>
@@ -289,23 +295,23 @@
           <div class="lp-steps-grid">
             <div class="lp-step-card">
               <div class="lp-step-num display-serif">1</div>
-              <h3 class="display-serif">Sign In Once</h3>
-              <p>Use Google or Email on both the Android app and this website. Your profile, streak, and daily plan stay synchronized automatically.</p>
+              <h3 class="display-serif" data-i18n="s1_title">Sign In Once</h3>
+              <p data-i18n="s1_body">Use Google or Email on both the Android app and this website. Your profile, streak, and daily plan stay synchronized automatically.</p>
             </div>
             <div class="lp-step-card">
               <div class="lp-step-num display-serif">2</div>
-              <h3 class="display-serif">Check Off Your Day</h3>
-              <p>Mark completed prayers and Must-Do obligations as you move through your schedule. Each item includes a modern example and Quranic reference.</p>
+              <h3 class="display-serif" data-i18n="s2_title">Check Off Your Day</h3>
+              <p data-i18n="s2_body">Mark completed prayers and Must-Do obligations as you move through your schedule. Each item includes a modern example and Quranic reference.</p>
             </div>
             <div class="lp-step-card">
               <div class="lp-step-num display-serif">3</div>
-              <h3 class="display-serif">Stay Honest &amp; Reset</h3>
-              <p>When a Must-Avoid slip happens, log it honestly. Real accountability deducts progress slightly, and 3+ slips triggers a focused Reset Plan to bounce back.</p>
+              <h3 class="display-serif" data-i18n="s3_title">Stay Honest &amp; Reset</h3>
+              <p data-i18n="s3_body">When a Must-Avoid slip happens, log it honestly. Real accountability deducts progress slightly, and 3+ slips triggers a focused Reset Plan to bounce back.</p>
             </div>
             <div class="lp-step-card">
               <div class="lp-step-num display-serif">4</div>
-              <h3 class="display-serif">Close With Clarity</h3>
-              <p>Finish with a 60-second evening audit, review calm progress trends, and ask the Quran-grounded Advisor for practical modern-life perspective.</p>
+              <h3 class="display-serif" data-i18n="s4_title">Close With Clarity</h3>
+              <p data-i18n="s4_body">Finish with a 60-second evening audit, review calm progress trends, and ask the Quran-grounded Advisor for practical modern-life perspective.</p>
             </div>
           </div>
         </div>
@@ -314,20 +320,20 @@
       <!-- Section 3: Why Elwazn Was Created (Deep Emerald Manifesto) -->
       <section id="why-created" class="lp-manifesto">
         <div class="lp-container lp-manifesto-inner">
-          <p class="lp-eyebrow lp-eyebrow-light centered">Why Elwazn Was Created</p>
+          <p class="lp-eyebrow lp-eyebrow-light centered" data-i18n="why_eyebrow">Why Elwazn Was Created</p>
           <p class="calligraphy lp-manifesto-ar" lang="ar" dir="rtl">فَذَكِّرْ إِن نَّفَعَتِ الذِّكْرَىٰ</p>
-          <p class="lp-manifesto-tr">&ldquo;So remind, if the reminder should benefit.&rdquo; &mdash; Surah Al-A'la, 87:9</p>
+          <p class="lp-manifesto-tr" data-i18n="why_tr">&ldquo;So remind, if the reminder should benefit.&rdquo; &mdash; Surah Al-A'la, 87:9</p>
 
-          <h2 class="display-serif lp-manifesto-h2">
+          <h2 class="display-serif lp-manifesto-h2" data-i18n="why_h2">
             Modern life moves fast. Our principles shouldn't get lost in the noise.
           </h2>
 
           <div class="lp-manifesto-cols">
-            <p>
+            <p data-i18n="why_p1">
               Today's Muslims navigate digital feeds engineered for distraction, complex modern finance, demanding workplaces, and endless competing opinions. It is easy to care deeply about faith yet feel disconnected from clear, practical guidance during an ordinary Tuesday afternoon.
             </p>
-            <p>
-              <strong>Elwazn</strong> was built to return directly to the clarity, mercy, and moral backbone of the Quran &mdash; without shaming, noise, or rigid over-complication. It holds two truths together: real personal accountability when we slip, and immediate, hopeful renewal the moment we choose to reset.
+            <p data-i18n="why_p2">
+              Elwazn was built to return directly to the clarity, mercy, and moral backbone of the Quran &mdash; without shaming, noise, or rigid over-complication. It holds two truths together: real personal accountability when we slip, and immediate, hopeful renewal the moment we choose to reset.
             </p>
           </div>
         </div>
@@ -337,36 +343,36 @@
       <section id="who-for" class="lp-section">
         <div class="lp-container">
           <div class="lp-section-head">
-            <p class="lp-eyebrow centered">Who Can Use Elwazn?</p>
-            <h2 class="display-serif lp-h2">Built for every Muslim living in the contemporary world.</h2>
-            <p class="lp-section-sub">
+            <p class="lp-eyebrow centered" data-i18n="who_eyebrow">Who Can Use Elwazn?</p>
+            <h2 class="display-serif lp-h2" data-i18n="who_h2">Built for every Muslim living in the contemporary world.</h2>
+            <p class="lp-section-sub" data-i18n="who_sub">
               Whether you are strengthening long-standing habits or starting from square one, Elwazn meets you where life actually happens.
             </p>
           </div>
 
           <div class="lp-grid-2">
             <article class="lp-audience-card">
-              <span class="lp-aud-tag">Workplace &amp; Career</span>
-              <h3 class="display-serif">Professionals &amp; Builders</h3>
-              <p>Keep integrity at the center of contracts, deadlines, leadership, remote work, and financial decisions while protecting focus from burnout.</p>
+              <span class="lp-aud-tag" data-i18n="a1_tag">Workplace &amp; Career</span>
+              <h3 class="display-serif" data-i18n="a1_title">Professionals &amp; Builders</h3>
+              <p data-i18n="a1_body">Keep integrity at the center of contracts, deadlines, leadership, remote work, and financial decisions while protecting focus from burnout.</p>
             </article>
 
             <article class="lp-audience-card">
-              <span class="lp-aud-tag">Growth &amp; Rhythm</span>
-              <h3 class="display-serif">Students &amp; Young Adults</h3>
-              <p>Anchor busy semesters, exams, and social media habits around the five daily prayers and straightforward Quranic clarity.</p>
+              <span class="lp-aud-tag" data-i18n="a2_tag">Growth &amp; Rhythm</span>
+              <h3 class="display-serif" data-i18n="a2_title">Students &amp; Young Adults</h3>
+              <p data-i18n="a2_body">Anchor busy semesters, exams, and social media habits around the five daily prayers and straightforward Quranic clarity.</p>
             </article>
 
             <article class="lp-audience-card">
-              <span class="lp-aud-tag">Home &amp; Example</span>
-              <h3 class="display-serif">Parents &amp; Families</h3>
-              <p>Cultivate patience, gratitude, truthful speech, and calm daily routines together &mdash; modeling balanced faith inside modern households.</p>
+              <span class="lp-aud-tag" data-i18n="a3_tag">Home &amp; Example</span>
+              <h3 class="display-serif" data-i18n="a3_title">Parents &amp; Families</h3>
+              <p data-i18n="a3_body">Cultivate patience, gratitude, truthful speech, and calm daily routines together &mdash; modeling balanced faith inside modern households.</p>
             </article>
 
             <article class="lp-audience-card">
-              <span class="lp-aud-tag">Renewal &amp; Peace</span>
-              <h3 class="display-serif">Anyone Seeking a Fresh Start</h3>
-              <p>No judgment, no overwhelm. Honest tracking and structured Reset Plans help you pick yourself up cleanly and keep moving forward.</p>
+              <span class="lp-aud-tag" data-i18n="a4_tag">Renewal &amp; Peace</span>
+              <h3 class="display-serif" data-i18n="a4_title">Anyone Seeking a Fresh Start</h3>
+              <p data-i18n="a4_body">No judgment, no overwhelm. Honest tracking and structured Reset Plans help you pick yourself up cleanly and keep moving forward.</p>
             </article>
           </div>
         </div>
@@ -376,10 +382,10 @@
       <section class="lp-closing">
         <div class="lp-container lp-closing-inner">
           <p class="calligraphy lp-closing-ar" lang="ar" dir="rtl">يُرِيدُ اللَّهُ بِكُمُ الْيُسْرَ وَلَا يُرِيدُ بِكُمُ الْعُسْرَ</p>
-          <p class="lp-closing-tr">&ldquo;God intends for you ease and does not intend for you hardship.&rdquo; &mdash; Surah Al-Baqarah, 2:185</p>
-          <h2 class="display-serif lp-h2">Begin your day with balance.</h2>
-          <p class="lp-section-sub">Sign in on the web or Android and carry one quiet, trustworthy Quranic compass wherever you go.</p>
-          <a href="#signin-card" class="lp-btn-gold">Sign In / Create Account</a>
+          <p class="lp-closing-tr" data-i18n="close_tr">&ldquo;God intends for you ease and does not intend for you hardship.&rdquo; &mdash; Surah Al-Baqarah, 2:185</p>
+          <h2 class="display-serif lp-h2" data-i18n="close_h2">Begin your day with balance.</h2>
+          <p class="lp-section-sub" data-i18n="close_sub">Sign in on the web or Android and carry one quiet, trustworthy Quranic compass wherever you go.</p>
+          <a href="#signin-card" class="lp-btn-gold" data-i18n="close_cta">Sign In / Create Account</a>
         </div>
       </section>
     </main>
@@ -397,15 +403,15 @@
           </div>
           <div>
             <strong class="display-serif">Elwazn</strong> &nbsp;<span class="calligraphy lp-footer-ar" lang="ar" dir="rtl">الوزن</span>
-            <p>Direct Quranic principles for contemporary daily life.</p>
+            <p data-i18n="footer_sub">Direct Quranic principles for contemporary daily life.</p>
           </div>
         </div>
         <div class="lp-footer-links">
-          <a href="#what-is">What It Is</a>
-          <a href="#how-to-use">How It Works</a>
-          <a href="#why-created">Why Elwazn</a>
-          <a href="#who-for">Who It's For</a>
-          <a href="#signin-card">Sign In</a>
+          <a href="#what-is" data-i18n="nav_what">What It Is</a>
+          <a href="#how-to-use" data-i18n="nav_how">How It Works</a>
+          <a href="#why-created" data-i18n="nav_why">Why Elwazn</a>
+          <a href="#who-for" data-i18n="nav_who">Who It's For</a>
+          <a href="#signin-card" data-i18n="nav_signin">Sign In</a>
         </div>
       </div>
     </footer>
@@ -429,26 +435,30 @@
             <span class="sidebar-brand-ar calligraphy" lang="ar" dir="rtl">الوزن</span>
           </span>
         </div>
-        <span id="sync-pill" class="sync-pill">Synced</span>
+        <span id="sync-pill" class="sync-pill" data-i18n="synced">Synced</span>
       </div>
 
       <nav class="nav-list">
-        <button class="nav-item active" data-tab="today" type="button">Today</button>
-        <button class="nav-item" data-tab="audit" type="button">EOD Audit</button>
-        <button class="nav-item" data-tab="progress" type="button">Progress</button>
-        <button class="nav-item" data-tab="rewards" type="button">Rewards</button>
-        <button class="nav-item" data-tab="advisor" type="button">Advisor</button>
+        <button class="nav-item active" data-tab="today" type="button" data-i18n="nav_today">Today</button>
+        <button class="nav-item" data-tab="audit" type="button" data-i18n="nav_audit">EOD Audit</button>
+        <button class="nav-item" data-tab="progress" type="button" data-i18n="nav_progress">Progress</button>
+        <button class="nav-item" data-tab="rewards" type="button" data-i18n="nav_rewards">Rewards</button>
+        <button class="nav-item" data-tab="advisor" type="button" data-i18n="nav_advisor">Advisor</button>
       </nav>
 
       <div class="sidebar-blessing" aria-label="Daily reminder">
         <p class="calligraphy sidebar-blessing-ar" lang="ar" dir="rtl">وَوَضَعَ الْمِيزَانَ</p>
-        <p class="sidebar-blessing-en">Live today in measured stillness &amp; sincerity.</p>
+        <p class="sidebar-blessing-en" data-i18n="sidebar_blessing">Live today in measured stillness &amp; sincerity.</p>
       </div>
 
       <div class="sidebar-footer">
-        <button id="btn-show-verse-now" class="btn-ghost sidebar-verse-btn" type="button">Random Verse</button>
-        <button id="btn-open-settings" class="btn-ghost" type="button">Settings</button>
-        <button id="btn-sign-out" class="btn-ghost danger" type="button">Sign out</button>
+        <label class="lang-picker sidebar-lang-picker" aria-label="Select language">
+          <span class="lang-icon" aria-hidden="true">🌐</span>
+          <select id="lang-select-sidebar" class="lang-select" aria-label="Language"></select>
+        </label>
+        <button id="btn-show-verse-now" class="btn-ghost sidebar-verse-btn" type="button" data-i18n="btn_random_verse">Random Verse</button>
+        <button id="btn-open-settings" class="btn-ghost" type="button" data-i18n="btn_settings">Settings</button>
+        <button id="btn-sign-out" class="btn-ghost danger" type="button" data-i18n="btn_sign_out">Sign out</button>
       </div>
     </aside>
 
@@ -473,7 +483,7 @@
           </div>
           <div class="journey-wrap">
             <div class="journey-meta">
-              <span>Master Journey</span>
+              <span data-i18n="master_journey">Master Journey</span>
               <strong id="journey-label" class="gold-text">0% to Mastery</strong>
             </div>
             <div class="progress-track">
@@ -496,13 +506,13 @@
             </div>
           </div>
           <div class="ring-copy">
-            <h3 id="today-pace-title">Daily Accountability</h3>
+            <h3 id="today-pace-title" data-i18n="daily_accountability">Daily Accountability</h3>
             <p class="muted" id="today-pace-subtitle">Prayers 0/5 • Must-Do 0/10</p>
             <p class="small-label accent-text" id="today-boundary-status">Boundaries clear: 12/12 protected</p>
             <div class="chip-row" role="group" aria-label="Energy level">
-              <button class="chip" data-energy="LOW" type="button">Low</button>
-              <button class="chip active" data-energy="STEADY" type="button">Steady</button>
-              <button class="chip" data-energy="ENERGIZED" type="button">Energized</button>
+              <button class="chip" data-energy="LOW" type="button" data-i18n="energy_low">Low</button>
+              <button class="chip active" data-energy="STEADY" type="button" data-i18n="energy_steady">Steady</button>
+              <button class="chip" data-energy="ENERGIZED" type="button" data-i18n="energy_energized">Energized</button>
             </div>
           </div>
         </div>
@@ -511,7 +521,7 @@
         <div id="reset-plan-banner" class="reset-banner hidden">
           <div class="reset-banner-head">
             <div>
-              <h3>Reset Plan Active</h3>
+              <h3 data-i18n="reset_active">Reset Plan Active</h3>
               <p id="reset-banner-sub" class="reset-sub">Accountability setback applied today. Focus on stopping the triggers below.</p>
             </div>
           </div>
@@ -521,18 +531,18 @@
             <ul id="reset-focus-list" class="reset-focus-list"></ul>
           </div>
           <div class="reset-actions">
-            <button id="btn-build-reset" class="btn-error" type="button">Build Reset Plan</button>
-            <button id="btn-exit-reset" class="btn-ghost error hidden" type="button">Exit Reset</button>
+            <button id="btn-build-reset" class="btn-error" type="button" data-i18n="btn_build_reset">Build Reset Plan</button>
+            <button id="btn-exit-reset" class="btn-ghost error hidden" type="button" data-i18n="btn_exit_reset">Exit Reset</button>
           </div>
         </div>
 
         <!-- Checklist Filter Chips -->
         <div class="chip-row" id="checklist-filters" role="tablist" aria-label="Checklist filter">
-          <button class="chip active" data-filter="ALL" type="button">All</button>
-          <button class="chip" data-filter="FOCUS" type="button">Focus</button>
-          <button class="chip" data-filter="PRAYERS" type="button">Prayers</button>
-          <button class="chip" data-filter="MUST_AVOID" type="button">Must-Avoid</button>
-          <button class="chip" data-filter="MUST_DO" type="button">Must-Do</button>
+          <button class="chip active" data-filter="ALL" type="button" data-i18n="filter_all">All</button>
+          <button class="chip" data-filter="FOCUS" type="button" data-i18n="filter_focus">Focus</button>
+          <button class="chip" data-filter="PRAYERS" type="button" data-i18n="filter_prayers">Prayers</button>
+          <button class="chip" data-filter="MUST_AVOID" type="button" data-i18n="filter_mustavoid">Must-Avoid</button>
+          <button class="chip" data-filter="MUST_DO" type="button" data-i18n="filter_mustdo">Must-Do</button>
         </div>
 
         <!-- Unified Checklist Container -->
@@ -542,9 +552,9 @@
       <!-- TAB: EOD AUDIT -->
       <section id="tab-audit" class="tab-panel" aria-label="60-Second End of Day Audit">
         <div class="page-head">
-          <p class="eyebrow app-eyebrow">Evening Muhasabah</p>
-          <h2 class="display-serif page-title">60-Second EOD Audit</h2>
-          <p class="muted">Honest daily review—prayers, obligations, and boundaries.</p>
+          <p class="eyebrow app-eyebrow" data-i18n="audit_eyebrow">Evening Muhasabah</p>
+          <h2 class="display-serif page-title" data-i18n="audit_title">60-Second EOD Audit</h2>
+          <p class="muted" data-i18n="audit_sub">Honest daily review—prayers, obligations, and boundaries.</p>
         </div>
 
         <aside class="section-verse-card" data-verse-slot="audit" aria-label="Inspiring Quranic verse for EOD Audit"></aside>
@@ -552,15 +562,15 @@
         <div class="kpi-grid">
           <div class="surface-card kpi" id="audit-kpi-prayers-card">
             <strong id="audit-kpi-prayers">0/5</strong>
-            <span>Prayers</span>
+            <span data-i18n="prayers_word">Prayers</span>
           </div>
           <div class="surface-card kpi">
             <strong id="audit-kpi-mustdo">0/10</strong>
-            <span>Must-Do</span>
+            <span data-i18n="mustdo_word">Must-Do</span>
           </div>
           <div class="surface-card kpi" id="audit-kpi-slips-card">
             <strong id="audit-kpi-slips">0/12</strong>
-            <span>Slips</span>
+            <span data-i18n="audit_slips">Slips</span>
           </div>
         </div>
 
@@ -571,42 +581,43 @@
 
         <div class="surface-card">
           <div class="section-head">
-            <h3>Today's Focus Actions</h3>
+            <h3 data-i18n="sec_focus">Today's Focus Actions</h3>
             <span id="audit-snapshot-count" class="small-label accent-text">0 done • 0 left</span>
           </div>
           <div id="audit-task-snapshot" class="stack-sm"></div>
         </div>
 
         <div class="surface-card">
-          <h3>How did your energy feel?</h3>
+          <h3 data-i18n="audit_mood_q">How did your energy feel?</h3>
           <div class="chip-row" id="audit-mood-chips">
-            <button class="chip" data-mood="LOW" type="button">Low</button>
-            <button class="chip active" data-mood="STEADY" type="button">Steady</button>
-            <button class="chip" data-mood="ENERGIZED" type="button">Energized</button>
+            <button class="chip" data-mood="LOW" type="button" data-i18n="energy_low">Low</button>
+            <button class="chip active" data-mood="STEADY" type="button" data-i18n="energy_steady">Steady</button>
+            <button class="chip" data-mood="ENERGIZED" type="button" data-i18n="energy_energized">Energized</button>
           </div>
-          <label class="field-label" for="audit-reflection">1-sentence reflection (optional)</label>
+          <label class="field-label" for="audit-reflection" data-i18n="audit_ref_lbl">1-sentence reflection (optional)</label>
           <textarea
             id="audit-reflection"
             rows="2"
             maxlength="280"
             placeholder="e.g., Afternoon felt rushed, mornings felt calm."
+            data-i18n-placeholder="audit_ref_ph"
           ></textarea>
           <div class="btn-row">
-            <button id="btn-save-audit" class="btn-primary" type="button">Save Audit (+4% Journey)</button>
+            <button id="btn-save-audit" class="btn-primary" type="button" data-i18n="audit_save">Save Audit (+4% Journey)</button>
           </div>
         </div>
 
         <div id="audit-breakdown" class="stack hidden">
           <div class="surface-card soft-primary">
-            <h4 class="breakdown-title">What You Nailed</h4>
+            <h4 class="breakdown-title" data-i18n="audit_nailed">What You Nailed</h4>
             <p id="audit-nailed" class="muted-dark"></p>
           </div>
           <div class="surface-card">
-            <h4 class="breakdown-title">What Slipped</h4>
+            <h4 class="breakdown-title" data-i18n="audit_slipped">What Slipped</h4>
             <p id="audit-slipped" class="muted"></p>
           </div>
           <div class="surface-card soft-gold">
-            <h4 class="breakdown-title">One Tweak for Tomorrow</h4>
+            <h4 class="breakdown-title" data-i18n="audit_tweak">One Tweak for Tomorrow</h4>
             <p id="audit-tweak" class="muted-dark"></p>
           </div>
         </div>
@@ -615,61 +626,61 @@
       <!-- TAB: PROGRESS -->
       <section id="tab-progress" class="tab-panel" aria-label="Progress Analytics">
         <div class="page-head">
-          <p class="eyebrow app-eyebrow">Measured Consistency</p>
-          <h2 class="display-serif page-title">Progress Analytics</h2>
-          <p class="muted">Calm trends over perfection.</p>
+          <p class="eyebrow app-eyebrow" data-i18n="prog_eyebrow">Measured Consistency</p>
+          <h2 class="display-serif page-title" data-i18n="prog_title">Progress Analytics</h2>
+          <p class="muted" data-i18n="prog_sub">Calm trends over perfection.</p>
         </div>
 
         <aside class="section-verse-card" data-verse-slot="progress" aria-label="Inspiring Quranic verse for Progress"></aside>
 
         <div class="segmented" role="tablist" aria-label="Timeframe">
-          <button id="btn-period-weekly" class="seg-btn active" type="button">Weekly</button>
-          <button id="btn-period-monthly" class="seg-btn" type="button">Monthly</button>
+          <button id="btn-period-weekly" class="seg-btn active" type="button" data-i18n="period_weekly">Weekly</button>
+          <button id="btn-period-monthly" class="seg-btn" type="button" data-i18n="period_monthly">Monthly</button>
         </div>
 
         <div class="kpi-grid">
           <div class="surface-card kpi">
             <strong id="kpi-avg">0%</strong>
-            <span>Average</span>
+            <span data-i18n="kpi_avg">Average</span>
           </div>
           <div class="surface-card kpi">
             <strong id="kpi-days">0</strong>
-            <span>Days Logged</span>
+            <span data-i18n="kpi_days">Days Logged</span>
           </div>
           <div class="surface-card kpi">
             <strong id="kpi-best">0%</strong>
-            <span>Best Day</span>
+            <span data-i18n="kpi_best">Best Day</span>
           </div>
         </div>
 
         <div class="kpi-grid">
           <div class="surface-card kpi">
             <strong id="kpi-avg-prayers">—</strong>
-            <span>Avg Prayers</span>
+            <span data-i18n="kpi_avg_prayers">Avg Prayers</span>
           </div>
           <div class="surface-card kpi">
             <strong id="kpi-clean-days">0</strong>
-            <span>Clean Days</span>
+            <span data-i18n="kpi_clean">Clean Days</span>
           </div>
           <div class="surface-card kpi" id="kpi-slips-card">
             <strong id="kpi-total-slips">0</strong>
-            <span>Total Slips</span>
+            <span data-i18n="kpi_slips">Total Slips</span>
           </div>
         </div>
 
         <div class="surface-card">
-          <h3 id="chart-title">Daily Completion (Last 7 Days)</h3>
+          <h3 id="chart-title" data-i18n="chart_week">Daily Completion (Last 7 Days)</h3>
           <canvas id="trend-chart" width="640" height="220" aria-label="Daily completion chart"></canvas>
           <div id="chart-labels" class="chart-labels"></div>
         </div>
 
         <div class="surface-card">
-          <h3>5-Pillar Balance</h3>
+          <h3 data-i18n="pillar_balance">5-Pillar Balance</h3>
           <div id="pillar-bars" class="stack-sm"></div>
         </div>
 
         <div class="surface-card soft-primary">
-          <h3>AI Pattern Insight</h3>
+          <h3 data-i18n="insight_title">AI Pattern Insight</h3>
           <div id="insight-content" class="stack-sm">
             <p class="muted">Insights generated on mobile or web sync right here.</p>
           </div>
@@ -679,9 +690,9 @@
       <!-- TAB: REWARDS -->
       <section id="tab-rewards" class="tab-panel" aria-label="Rewards and Mastery Path">
         <div class="page-head">
-          <p class="eyebrow app-eyebrow">Steadfastness &amp; Growth</p>
-          <h2 class="display-serif page-title">Rewards & Mastery</h2>
-          <p class="muted">Every quiet check-in builds lasting alignment.</p>
+          <p class="eyebrow app-eyebrow" data-i18n="rew_eyebrow">Steadfastness &amp; Growth</p>
+          <h2 class="display-serif page-title" data-i18n="rew_title">Rewards &amp; Mastery</h2>
+          <p class="muted" data-i18n="rew_sub">Every quiet check-in builds lasting alignment.</p>
         </div>
 
         <aside class="section-verse-card" data-verse-slot="rewards" aria-label="Inspiring Quranic verse for Rewards"></aside>
@@ -689,7 +700,7 @@
         <div class="hero-card sanctuary-hero">
           <div class="sanctuary-hero-watermark calligraphy" aria-hidden="true" lang="ar" dir="rtl">إِحْسَان</div>
           <div class="journey-meta">
-            <span>Path to Elwazn Mastery</span>
+            <span data-i18n="rew_path">Path to Elwazn Mastery</span>
             <strong id="rewards-journey-label" class="gold-text">0% to Mastery</strong>
           </div>
           <div class="progress-track">
@@ -698,17 +709,17 @@
         </div>
 
         <div class="surface-card">
-          <h3>Milestone Ladder</h3>
+          <h3 data-i18n="rew_ladder">Milestone Ladder</h3>
           <div id="milestone-ladder" class="ladder"></div>
         </div>
 
         <div class="section-head">
-          <h3>Achievement Badges</h3>
+          <h3 data-i18n="rew_badges">Achievement Badges</h3>
         </div>
         <div id="badge-grid" class="badge-grid"></div>
 
         <div class="section-head">
-          <h3>Calming Accent Themes</h3>
+          <h3 data-i18n="rew_themes">Calming Accent Themes</h3>
         </div>
         <div id="theme-list" class="stack-sm"></div>
       </section>
@@ -717,11 +728,11 @@
       <section id="tab-advisor" class="tab-panel" aria-label="Ask Elwazn Advisor">
         <div class="page-head row-between">
           <div>
-            <p class="eyebrow app-eyebrow">Quranic Perspective</p>
-            <h2 class="display-serif page-title">Ask Elwazn</h2>
-            <p class="muted">Synced guidance for modern life.</p>
+            <p class="eyebrow app-eyebrow" data-i18n="adv_eyebrow">Quranic Perspective</p>
+            <h2 class="display-serif page-title" data-i18n="adv_title">Ask Elwazn</h2>
+            <p class="muted" data-i18n="adv_sub">Synced guidance for modern life.</p>
           </div>
-          <button id="btn-clear-chat" class="btn-ghost" type="button">Clear</button>
+          <button id="btn-clear-chat" class="btn-ghost" type="button" data-i18n="btn_clear">Clear</button>
         </div>
 
         <aside class="section-verse-card" data-verse-slot="advisor" aria-label="Inspiring Quranic verse for Advisor"></aside>
@@ -729,10 +740,12 @@
         <div id="advisor-messages" class="chat-feed"></div>
 
         <div id="advisor-starters" class="stack-sm">
-          <button class="starter-btn" type="button">How do I handle a toxic coworker?</button>
-          <button class="starter-btn" type="button">How should I approach a mortgage or modern banking?</button>
-          <button class="starter-btn" type="button">I feel burned out and distracted</button>
+          <button class="starter-btn" type="button" data-i18n="adv_s1">How do I handle a toxic coworker?</button>
+          <button class="starter-btn" type="button" data-i18n="adv_s2">How should I approach a mortgage or modern banking?</button>
+          <button class="starter-btn" type="button" data-i18n="adv_s3">I feel burned out and distracted</button>
         </div>
+
+        <div id="advisor-inline-status" class="advisor-status hidden" role="status" aria-live="polite"></div>
 
         <form id="advisor-form" class="chat-composer">
           <input
@@ -740,9 +753,10 @@
             type="text"
             maxlength="1000"
             placeholder="Ask anything on your mind..."
+            data-i18n-placeholder="adv_ph"
             autocomplete="off"
           />
-          <button id="btn-send-advisor" class="btn-primary" type="submit">Send</button>
+          <button id="btn-send-advisor" class="btn-primary" type="submit" data-i18n="btn_send">Send</button>
         </form>
         <p id="advisor-ai-note" class="small-note muted"></p>
       </section>
@@ -750,11 +764,11 @@
 
     <!-- Mobile Bottom Navigation -->
     <nav class="bottom-nav" aria-label="Mobile navigation">
-      <button class="bnav-item active" data-tab="today" type="button">Today</button>
-      <button class="bnav-item" data-tab="audit" type="button">Audit</button>
-      <button class="bnav-item" data-tab="progress" type="button">Progress</button>
-      <button class="bnav-item" data-tab="rewards" type="button">Rewards</button>
-      <button class="bnav-item" data-tab="advisor" type="button">Advisor</button>
+      <button class="bnav-item active" data-tab="today" type="button" data-i18n="bnav_today">Today</button>
+      <button class="bnav-item" data-tab="audit" type="button" data-i18n="bnav_audit">Audit</button>
+      <button class="bnav-item" data-tab="progress" type="button" data-i18n="bnav_progress">Progress</button>
+      <button class="bnav-item" data-tab="rewards" type="button" data-i18n="bnav_rewards">Rewards</button>
+      <button class="bnav-item" data-tab="advisor" type="button" data-i18n="bnav_advisor">Advisor</button>
     </nav>
     <!-- Floating Random "Do You Know?" Quranic Verse Card (cycles every 60s) -->
     <aside id="dyk-verse-popup" class="dyk-popup hidden" role="complementary" aria-live="polite" aria-label="Do you know Quranic verse reflection">
@@ -762,7 +776,7 @@
         <div id="dyk-progress-bar" class="dyk-progress-bar"></div>
       </div>
       <div class="dyk-head">
-        <span class="dyk-badge">Do you know?</span>
+        <span class="dyk-badge" data-i18n="dyk_badge">Do you know?</span>
         <span id="dyk-ref" class="dyk-ref">Surah Ar-Ra'd 13:28</span>
         <button id="btn-dyk-close" class="dyk-icon-btn" type="button" aria-label="Dismiss verse reflection">×</button>
       </div>
@@ -770,8 +784,8 @@
       <p id="dyk-translation" class="dyk-translation"></p>
       <p id="dyk-insight" class="dyk-insight"></p>
       <div class="dyk-actions">
-        <button id="btn-dyk-pause" class="dyk-action-btn" type="button">Pause</button>
-        <button id="btn-dyk-next" class="dyk-action-btn primary" type="button">Next Verse</button>
+        <button id="btn-dyk-pause" class="dyk-action-btn" type="button" data-i18n="dyk_pause">Pause</button>
+        <button id="btn-dyk-next" class="dyk-action-btn primary" type="button" data-i18n="dyk_next">Next Verse</button>
       </div>
     </aside>
   </div>
@@ -780,13 +794,20 @@
   <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal-card">
       <div class="section-head">
-        <h3 id="settings-title" class="display-serif">Settings</h3>
-        <button id="btn-close-settings" class="btn-ghost" type="button">Close</button>
+        <h3 id="settings-title" class="display-serif" data-i18n="settings_title">Settings</h3>
+        <button id="btn-close-settings" class="btn-ghost" type="button" data-i18n="btn_close">Close</button>
       </div>
       <div class="setting-row">
         <div>
-          <strong>1-Minute Quranic Reflections</strong>
-          <p class="muted small-label">Show a random “Do you know?” Quranic verse card every minute.</p>
+          <strong data-i18n="lang_label">Language</strong>
+          <p class="muted small-label" data-i18n="settings_lang_desc">Translate the landing page and every section of the app.</p>
+        </div>
+        <select id="lang-select-settings" class="lang-select settings-lang-select" aria-label="Language"></select>
+      </div>
+      <div class="setting-row">
+        <div>
+          <strong data-i18n="settings_dyk_title">1-Minute Quranic Reflections</strong>
+          <p class="muted small-label" data-i18n="settings_dyk_desc">Show a random “Do you know?” Quranic verse card every minute.</p>
         </div>
         <label class="switch">
           <input id="toggle-dyk-verses" type="checkbox" checked />
@@ -795,8 +816,8 @@
       </div>
       <div class="setting-row">
         <div>
-          <strong>14-Day Demo History</strong>
-          <p class="muted small-label">Seed sample logs so charts are immediately testable across web & mobile.</p>
+          <strong data-i18n="settings_demo_title">14-Day Demo History</strong>
+          <p class="muted small-label" data-i18n="settings_demo_desc">Seed sample logs so charts are immediately testable across web &amp; mobile.</p>
         </div>
         <label class="switch">
           <input id="toggle-demo" type="checkbox" />

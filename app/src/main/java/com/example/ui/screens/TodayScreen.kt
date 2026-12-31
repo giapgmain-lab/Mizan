@@ -70,6 +70,8 @@ import com.example.data.EnergyLevel
 import com.example.data.MicroTask
 import com.example.data.PillarType
 import com.example.data.UserProfile
+import com.example.i18n.AppStrings
+import com.example.i18n.LocalAppStrings
 import com.example.ui.AiActionState
 import com.example.ui.components.AnimatedCompletionRing
 import com.example.ui.components.CalmingLoadingCard
@@ -83,17 +85,24 @@ import com.example.ui.components.ResetPlanBanner
 import com.example.ui.components.VersePill
 import java.util.Calendar
 
-private enum class ChecklistFilter(val label: String, val tag: String) {
-    ALL("All", "filter_all"),
-    PRAYERS("Prayers", "filter_prayers"),
-    MUST_DO("Must-Do", "filter_must_do"),
-    MUST_AVOID("Must-Avoid", "filter_must_avoid")
+private enum class ChecklistFilter(val tag: String) {
+    ALL("filter_all"),
+    PRAYERS("filter_prayers"),
+    MUST_DO("filter_must_do"),
+    MUST_AVOID("filter_must_avoid");
+
+    fun label(strings: AppStrings): String = when (this) {
+        ALL -> strings.filterAll
+        PRAYERS -> strings.filterPrayers
+        MUST_DO -> strings.filterMustDo
+        MUST_AVOID -> strings.filterAvoid
+    }
 }
 
-private fun greetingForHour(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-    in 4..11 -> "Good morning"
-    in 12..16 -> "Good afternoon"
-    else -> "Good evening"
+private fun greetingForHour(strings: AppStrings): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+    in 4..11 -> strings.greetMorning
+    in 12..16 -> strings.greetAfternoon
+    else -> strings.greetEvening
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -116,6 +125,7 @@ fun TodayScreen(
     onClearAdaptError: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val haptic = LocalHapticFeedback.current
     var selectedFilter by remember { mutableStateOf(ChecklistFilter.ALL) }
     var expandedId by remember { mutableStateOf<String?>(null) }
@@ -171,12 +181,12 @@ fun TodayScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = greetingForHour(),
+                                    text = greetingForHour(strings),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "Salam, $firstName",
+                                    text = "${strings.salamPrefix} $firstName",
                                     style = MaterialTheme.typography.headlineMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
@@ -187,7 +197,7 @@ fun TodayScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Settings,
-                                    contentDescription = "Settings",
+                                    contentDescription = strings.settingsTitle,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
@@ -208,7 +218,7 @@ fun TodayScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 },
-                                label = "${profile.currentStreak}-day streak",
+                                label = "${profile.currentStreak} ${strings.streakSuffix}",
                                 containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
                                 contentColor = MaterialTheme.colorScheme.onSurface
                             )
@@ -222,7 +232,7 @@ fun TodayScreen(
                                         modifier = Modifier.size(15.dp)
                                     )
                                 },
-                                label = "${profile.graceTokens} Grace",
+                                label = "${profile.graceTokens} ${strings.graceSuffix}",
                                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                             )
@@ -237,7 +247,7 @@ fun TodayScreen(
                                             modifier = Modifier.size(15.dp)
                                         )
                                     },
-                                    label = "Reset Active",
+                                    label = strings.resetActive,
                                     containerColor = MaterialTheme.colorScheme.errorContainer,
                                     contentColor = MaterialTheme.colorScheme.onErrorContainer
                                 )
@@ -299,7 +309,7 @@ fun TodayScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = if (score.penaltyPoints > 0L) "-${score.penaltyPoints}% pen." else "Today",
+                                    text = if (score.penaltyPoints > 0L) "-${score.penaltyPoints}% pen." else strings.todayWord,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (score.penaltyPoints > 0L) {
                                         MaterialTheme.colorScheme.error
@@ -315,13 +325,13 @@ fun TodayScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "Daily Accountability",
+                                text = strings.dailyAccountability,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Prayers ${score.prayersDone}/${score.prayersTotal} • Must-Do ${score.mustDosDone}/${score.mustDosTotal}",
+                                text = "${strings.prayersWord} ${score.prayersDone}/${score.prayersTotal} • ${strings.mustDoWord} ${score.mustDosDone}/${score.mustDosTotal}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -329,7 +339,7 @@ fun TodayScreen(
                                 text = if (score.avoidBrokenCount == 0) {
                                     "Boundaries clear: ${score.avoidTotal}/${score.avoidTotal} protected"
                                 } else {
-                                    "Must-Avoid slips: ${score.avoidBrokenCount} (reset at ${DailyChecklistCatalog.MUST_AVOID_RESET_THRESHOLD})"
+                                    "${strings.slipsWord}: ${score.avoidBrokenCount} (reset at ${DailyChecklistCatalog.MUST_AVOID_RESET_THRESHOLD})"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (score.avoidBrokenCount > 0) {
@@ -385,7 +395,7 @@ fun TodayScreen(
                         FilterChip(
                             selected = selectedFilter == filter,
                             onClick = { selectedFilter = filter },
-                            label = { Text(filter.label) },
+                            label = { Text(filter.label(strings)) },
                             modifier = Modifier.testTag(filter.tag)
                         )
                     }
@@ -568,7 +578,11 @@ fun TodayScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                text = level.label,
+                                text = when (level) {
+                                    EnergyLevel.LOW -> strings.energyLow
+                                    EnergyLevel.STEADY -> strings.energySteady
+                                    EnergyLevel.ENERGIZED -> strings.energyEnergized
+                                },
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )

@@ -55,6 +55,7 @@ import com.example.data.DailyPlan
 import com.example.data.EnergyLevel
 import com.example.data.EodAudit
 import com.example.data.EodBreakdown
+import com.example.i18n.LocalAppStrings
 import com.example.ui.AiActionState
 import com.example.ui.components.CalmingLoadingCard
 import com.example.ui.components.QuietErrorBanner
@@ -69,6 +70,7 @@ fun EodAuditScreen(
     onSaveAudit: (EnergyLevel, String, EodBreakdown) -> Unit,
     onClearError: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var selectedMood by remember(todayAudit?.mood) {
         mutableStateOf(EnergyLevel.fromRaw(todayAudit?.mood ?: todayPlan?.energyLevel))
     }
@@ -108,13 +110,13 @@ fun EodAuditScreen(
             item {
                 Column {
                     Text(
-                        text = "60-Second EOD Audit",
+                        text = strings.auditTitle,
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Honest daily review—prayers, obligations, and boundaries.",
+                        text = strings.auditSubtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -128,19 +130,19 @@ fun EodAuditScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     ChecklistMetricTile(
-                        label = "Prayers",
+                        label = strings.prayersWord,
                         value = "$prayersDone/${if (prayers.isEmpty()) 5 else prayers.size}",
                         isWarning = prayers.isNotEmpty() && prayersDone < prayers.size,
                         modifier = Modifier.weight(1f)
                     )
                     ChecklistMetricTile(
-                        label = "Must-Do",
+                        label = strings.mustDoWord,
                         value = "$mustDosDone/${if (mustDos.isEmpty()) 10 else mustDos.size}",
                         isWarning = false,
                         modifier = Modifier.weight(1f)
                     )
                     ChecklistMetricTile(
-                        label = "Slips",
+                        label = strings.slipsWord,
                         value = "${brokenAvoids.size}/${if (mustAvoids.isEmpty()) 12 else mustAvoids.size}",
                         isWarning = brokenAvoids.isNotEmpty(),
                         modifier = Modifier.weight(1f)
@@ -172,9 +174,9 @@ fun EodAuditScreen(
                                 )
                                 Text(
                                     text = if (penaltyApplied) {
-                                        "Reset Penalty Triggered (${brokenAvoids.size} Must-Avoid slips)"
+                                        "${strings.auditResetTriggered} (${brokenAvoids.size})"
                                     } else {
-                                        "Must-Avoid Slips Logged Today"
+                                        strings.auditSlipsLogged
                                     },
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer,
@@ -282,7 +284,11 @@ fun EodAuditScreen(
                                     onClick = { selectedMood = level },
                                     label = {
                                         Text(
-                                            text = level.label,
+                                            text = when (level) {
+                                                EnergyLevel.LOW -> strings.energyLow
+                                                EnergyLevel.STEADY -> strings.energySteady
+                                                EnergyLevel.ENERGIZED -> strings.energyEnergized
+                                            },
                                             style = MaterialTheme.typography.labelLarge
                                         )
                                     },

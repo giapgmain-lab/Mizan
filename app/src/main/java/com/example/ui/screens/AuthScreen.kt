@@ -80,19 +80,31 @@ import com.example.auth.createAccountWithEmail
 import com.example.auth.onGoogleSignInClicked
 import com.example.auth.sendPasswordReset
 import com.example.auth.signInWithEmail
+import com.example.i18n.AppLanguage
+import com.example.i18n.AppStrings
+import com.example.i18n.LocalAppStrings
 import com.example.ui.components.BrandMarkBadge
+import com.example.ui.components.LanguageDropdown
 import com.example.ui.components.QuietErrorBanner
 import kotlinx.coroutines.launch
 
-private enum class AuthMethod(val label: String, val testTag: String) {
-    GOOGLE("Google", "auth_tab_google"),
-    EMAIL("Email", "auth_tab_email")
+private enum class AuthMethod(val testTag: String) {
+    GOOGLE("auth_tab_google"),
+    EMAIL("auth_tab_email");
+
+    fun label(strings: AppStrings): String = when (this) {
+        GOOGLE -> strings.authGoogleTab
+        EMAIL -> strings.authEmailTab
+    }
 }
 
 @Composable
 fun AuthScreen(
+    currentLanguage: AppLanguage,
+    onLanguageSelected: (AppLanguage) -> Unit,
     onAuthSuccess: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -149,15 +161,27 @@ fun AuthScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(top = 6.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                BrandMarkBadge(size = 40.dp)
-                Text(
-                    text = "Elwazn",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    BrandMarkBadge(size = 40.dp)
+                    Text(
+                        text = "Elwazn",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+                LanguageDropdown(
+                    currentLanguage = currentLanguage,
+                    onLanguageSelected = onLanguageSelected,
+                    compact = true
                 )
             }
 
@@ -185,7 +209,7 @@ fun AuthScreen(
             Spacer(Modifier.height(22.dp))
 
             Text(
-                text = "Your complete daily\nQuranic checklist.",
+                text = strings.authHeadline,
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center
@@ -194,7 +218,7 @@ fun AuthScreen(
             Spacer(Modifier.height(8.dp))
 
             Text(
-                text = "Track all 5 mandatory prayers, Must-Do obligations, and Must-Avoid boundaries synced across Android & web.",
+                text = strings.authSubtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -227,7 +251,7 @@ fun AuthScreen(
                                 },
                                 label = {
                                     Text(
-                                        text = method.label,
+                                        text = method.label(strings),
                                         modifier = Modifier.fillMaxWidth(),
                                         textAlign = TextAlign.Center,
                                         fontWeight = if (selectedMethod == method) FontWeight.SemiBold else FontWeight.Medium
@@ -288,18 +312,18 @@ fun AuthScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     FeatureRow(
                                         icon = Icons.Outlined.Schedule,
-                                        title = "5 Prayers & Must-Do Checklist",
-                                        subtitle = "Daily obligations with modern-life context."
+                                        title = strings.authFeat1Title,
+                                        subtitle = strings.authFeat1Sub
                                     )
                                     FeatureRow(
                                         icon = Icons.Outlined.FavoriteBorder,
-                                        title = "Must-Avoids & Reset Plans",
-                                        subtitle = "Honest boundary tracking and calm recovery."
+                                        title = strings.authFeat2Title,
+                                        subtitle = strings.authFeat2Sub
                                     )
                                     FeatureRow(
                                         icon = Icons.Outlined.AutoAwesome,
-                                        title = "Real-time Android & Web sync",
-                                        subtitle = "One account keeps every check-in aligned."
+                                        title = strings.authFeat3Title,
+                                        subtitle = strings.authFeat3Sub
                                     )
 
                                     Spacer(Modifier.height(4.dp))
@@ -344,10 +368,10 @@ fun AuthScreen(
                                                 strokeWidth = 2.5.dp
                                             )
                                             Spacer(Modifier.width(10.dp))
-                                            Text("Connecting...")
+                                            Text(strings.authConnecting)
                                         } else {
                                             Text(
-                                                text = "Sign in with Google",
+                                                text = strings.authGoogleBtn,
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.SemiBold
                                             )
@@ -362,7 +386,7 @@ fun AuthScreen(
                                         OutlinedTextField(
                                             value = fullName,
                                             onValueChange = { fullName = it },
-                                            label = { Text("Display name (optional)") },
+                                            label = { Text(strings.authNameLabel) },
                                             singleLine = true,
                                             shape = RoundedCornerShape(14.dp),
                                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -375,7 +399,7 @@ fun AuthScreen(
                                     OutlinedTextField(
                                         value = email,
                                         onValueChange = { email = it },
-                                        label = { Text("Email address") },
+                                        label = { Text(strings.authEmailLabel) },
                                         leadingIcon = {
                                             Icon(Icons.Outlined.Email, contentDescription = null)
                                         },
@@ -393,7 +417,7 @@ fun AuthScreen(
                                     OutlinedTextField(
                                         value = password,
                                         onValueChange = { password = it },
-                                        label = { Text("Password") },
+                                        label = { Text(strings.authPasswordLabel) },
                                         singleLine = true,
                                         shape = RoundedCornerShape(14.dp),
                                         visualTransformation = if (passwordVisible) {
@@ -457,10 +481,10 @@ fun AuthScreen(
                                                 strokeWidth = 2.5.dp
                                             )
                                             Spacer(Modifier.width(10.dp))
-                                            Text("Please wait...")
+                                            Text(strings.authPleaseWait)
                                         } else {
                                             Text(
-                                                text = if (isCreateAccount) "Create Account" else "Sign In",
+                                                text = if (isCreateAccount) strings.authCreateAccount else strings.authSignIn,
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.SemiBold
                                             )
@@ -480,7 +504,7 @@ fun AuthScreen(
                                             },
                                             modifier = Modifier.testTag("email_mode_toggle")
                                         ) {
-                                            Text(if (isCreateAccount) "Have an account?" else "Create account")
+                                            Text(if (isCreateAccount) strings.authHaveAccount else strings.authCreateAccount)
                                         }
 
                                         if (!isCreateAccount) {
@@ -505,7 +529,7 @@ fun AuthScreen(
                                                 enabled = !isLoading,
                                                 modifier = Modifier.testTag("forgot_password_button")
                                             ) {
-                                                Text("Forgot password?")
+                                                Text(strings.authForgotPassword)
                                             }
                                         }
                                     }
