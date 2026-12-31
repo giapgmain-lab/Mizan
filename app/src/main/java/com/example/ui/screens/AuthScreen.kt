@@ -32,7 +32,6 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -44,7 +43,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -77,24 +75,18 @@ import androidx.credentials.CredentialManager
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.auth.AuthResult
-import com.example.auth.PhoneStartCallback
 import com.example.auth.attemptAutoSignIn
 import com.example.auth.createAccountWithEmail
-import com.example.auth.findActivity
 import com.example.auth.onGoogleSignInClicked
 import com.example.auth.sendPasswordReset
 import com.example.auth.signInWithEmail
-import com.example.auth.startPhoneVerification
-import com.example.auth.verifyPhoneCode
 import com.example.ui.components.BrandMarkBadge
 import com.example.ui.components.QuietErrorBanner
-import com.google.firebase.auth.PhoneAuthProvider
 import kotlinx.coroutines.launch
 
 private enum class AuthMethod(val label: String, val testTag: String) {
     GOOGLE("Google", "auth_tab_google"),
-    EMAIL("Email", "auth_tab_email"),
-    PHONE("Phone", "auth_tab_phone")
+    EMAIL("Email", "auth_tab_email")
 }
 
 @Composable
@@ -116,12 +108,6 @@ fun AuthScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-
-    // Phone state
-    var phoneInput by remember { mutableStateOf("") }
-    var smsCode by remember { mutableStateOf("") }
-    var verificationId by remember { mutableStateOf<String?>(null) }
-    var resendToken by remember { mutableStateOf<PhoneAuthProvider.ForceResendingToken?>(null) }
 
     LaunchedEffect(Unit) {
         attemptAutoSignIn(
@@ -521,164 +507,6 @@ fun AuthScreen(
                                             ) {
                                                 Text("Forgot password?")
                                             }
-                                        }
-                                    }
-                                }
-                            }
-
-                            AuthMethod.PHONE -> {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    if (verificationId == null) {
-                                        OutlinedTextField(
-                                            value = phoneInput,
-                                            onValueChange = { phoneInput = it },
-                                            label = { Text("Mobile number (e.g. +15551234567)") },
-                                            leadingIcon = {
-                                                Icon(Icons.Outlined.Phone, contentDescription = null)
-                                            },
-                                            singleLine = true,
-                                            shape = RoundedCornerShape(14.dp),
-                                            keyboardOptions = KeyboardOptions(
-                                                keyboardType = KeyboardType.Phone,
-                                                imeAction = ImeAction.Done
-                                            ),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("phone_number_input")
-                                        )
-
-                                        Text(
-                                            text = "Include your country code (+1, +44, +880, etc.). We'll text a 6-digit code.",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-
-                                        Button(
-                                            onClick = {
-                                                val activity = context.findActivity()
-                                                if (activity == null) {
-                                                    errorMessage = "Unable to start phone verification right now."
-                                                    return@Button
-                                                }
-                                                isLoading = true
-                                                errorMessage = null
-                                                statusMessage = null
-                                                startPhoneVerification(
-                                                    activity = activity,
-                                                    rawPhone = phoneInput,
-                                                    resendToken = resendToken
-                                                ) { cb ->
-                                                    isLoading = false
-                                                    when (cb) {
-                                                        is PhoneStartCallback.AutoVerified -> onAuthSuccess()
-                                                        is PhoneStartCallback.CodeSent -> {
-                                                            verificationId = cb.verificationId
-                                                            resendToken = cb.resendToken
-                                                            statusMessage = "Verification code sent via SMS."
-                                                        }
-                                                        is PhoneStartCallback.Failed -> {
-                                                            errorMessage = cb.message
-                                                        }
-                                                    }
-                                                }
-                                            },
-                                            enabled = !isLoading,
-                                            shape = RoundedCornerShape(16.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(52.dp)
-                                                .testTag("send_phone_code_button")
-                                        ) {
-                                            if (isLoading) {
-                                                CircularProgressIndicator(
-                                                    modifier = Modifier.size(20.dp),
-                                                    color = MaterialTheme.colorScheme.onPrimary,
-                                                    strokeWidth = 2.5.dp
-                                                )
-                                                Spacer(Modifier.width(10.dp))
-                                                Text("Sending code...")
-                                            } else {
-                                                Text(
-                                                    text = "Send verification code",
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            }
-                                        }
-                                    } else {
-                                        OutlinedTextField(
-                                            value = smsCode,
-                                            onValueChange = { value ->
-                                                if (value.length <= 6 && value.all { it.isDigit() }) {
-                                                    smsCode = value
-                                                }
-                                            },
-                                            label = { Text("6-digit SMS code") },
-                                            singleLine = true,
-                                            shape = RoundedCornerShape(14.dp),
-                                            keyboardOptions = KeyboardOptions(
-                                                keyboardType = KeyboardType.NumberPassword,
-                                                imeAction = ImeAction.Done
-                                            ),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("phone_code_input")
-                                        )
-
-                                        Button(
-                                            onClick = {
-                                                val vid = verificationId ?: return@Button
-                                                isLoading = true
-                                                errorMessage = null
-                                                statusMessage = null
-                                                scope.launch {
-                                                    val res = verifyPhoneCode(vid, smsCode)
-                                                    isLoading = false
-                                                    when (res) {
-                                                        is AuthResult.Success -> onAuthSuccess()
-                                                        is AuthResult.Error -> errorMessage = res.message
-                                                    }
-                                                }
-                                            },
-                                            enabled = !isLoading,
-                                            shape = RoundedCornerShape(16.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(52.dp)
-                                                .testTag("verify_phone_code_button")
-                                        ) {
-                                            if (isLoading) {
-                                                CircularProgressIndicator(
-                                                    modifier = Modifier.size(20.dp),
-                                                    color = MaterialTheme.colorScheme.onPrimary,
-                                                    strokeWidth = 2.5.dp
-                                                )
-                                                Spacer(Modifier.width(10.dp))
-                                                Text("Verifying...")
-                                            } else {
-                                                Text(
-                                                    text = "Verify & Sign In",
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            }
-                                        }
-
-                                        OutlinedButton(
-                                            onClick = {
-                                                verificationId = null
-                                                smsCode = ""
-                                                errorMessage = null
-                                                statusMessage = null
-                                            },
-                                            enabled = !isLoading,
-                                            shape = RoundedCornerShape(14.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(48.dp)
-                                                .testTag("change_phone_number_button")
-                                        ) {
-                                            Text("Use a different number")
                                         }
                                     }
                                 }

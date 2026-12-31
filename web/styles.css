@@ -242,7 +242,7 @@ button {
 
 .auth-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 6px;
   background: var(--surface-soft);
   padding: 5px;
@@ -666,22 +666,40 @@ button {
 }
 
 .task-check {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 999px;
-  border: 2px solid var(--outline);
-  background: transparent;
+  border: 2px solid rgba(24, 52, 40, 0.38);
+  background: rgba(24, 52, 40, 0.03);
   color: transparent;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.task-check:hover {
+  border-color: var(--primary);
+  background: rgba(62, 102, 85, 0.12);
+}
+
+.task-check:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .task-check.checked {
   background: var(--primary);
   border-color: var(--primary);
   color: #fff;
+}
+
+.task-check.checked:hover {
+  background: var(--primary);
+  opacity: 0.92;
 }
 
 .task-main {
@@ -711,7 +729,7 @@ button {
 }
 
 .task-detail {
-  margin: 10px 0 0 46px;
+  margin: 10px 0 0 50px;
   padding-top: 10px;
   border-top: 1px solid var(--outline);
   display: grid;
@@ -1264,17 +1282,29 @@ input[type="text"]:focus {
 }
 
 .avoid-check {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 999px;
-  border: 2px solid var(--outline);
-  background: transparent;
+  border: 2px solid rgba(158, 79, 70, 0.42);
+  background: rgba(158, 79, 70, 0.04);
   color: var(--text-muted);
   display: grid;
   place-items: center;
   flex-shrink: 0;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.avoid-check:hover {
+  border-color: var(--error);
+  background: rgba(158, 79, 70, 0.12);
+}
+
+.avoid-check:focus-visible {
+  outline: 2px solid var(--error);
+  outline-offset: 2px;
 }
 
 .avoid-check.broken {
@@ -2252,4 +2282,528 @@ html {
     display: none;
   }
 }
+
+/* ============================================================
+   Modernized Authenticated Sanctuary Shell (Elwazn Web App)
+   ============================================================ */
+
+.app-shell {
+  grid-template-columns: 268px 1fr;
+  background:
+    radial-gradient(circle at 85% 6%, rgba(223, 186, 105, 0.14), transparent 36%),
+    radial-gradient(circle at 18% 82%, rgba(24, 52, 40, 0.06), transparent 42%),
+    #f6f2ea;
+}
+
+.sidebar {
+  background: linear-gradient(180deg, #132a20 0%, #183428 58%, #10241c 100%);
+  border-right: 1px solid rgba(223, 186, 105, 0.22);
+  color: #f7f3e9;
+  padding: 26px 20px;
+  gap: 22px;
+  box-shadow: 6px 0 30px rgba(13, 28, 21, 0.14);
+}
+
+.brand-mark-gold {
+  background: rgba(223, 186, 105, 0.12);
+  border: 1px solid rgba(223, 186, 105, 0.36);
+}
+
+.sidebar-brand-stack {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.sidebar .brand-title {
+  color: #f7f3e9;
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.sidebar-brand-ar {
+  color: #dfba69;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.sidebar .sync-pill {
+  background: rgba(223, 186, 105, 0.16);
+  border: 1px solid rgba(223, 186, 105, 0.35);
+  color: #f3ddb0;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sidebar .nav-list {
+  gap: 6px;
+}
+
+.sidebar .nav-item {
+  color: rgba(247, 243, 233, 0.76);
+  padding: 12px 15px;
+  border-radius: 14px;
+  border-left: 3px solid transparent;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.sidebar .nav-item:hover {
+  background: rgba(247, 243, 233, 0.08);
+  color: #f7f3e9;
+}
+
+.sidebar .nav-item.active {
+  background: linear-gradient(90deg, rgba(223, 186, 105, 0.22), rgba(223, 186, 105, 0.07));
+  border-left-color: #dfba69;
+  color: #fdf9ee;
+}
+
+.sidebar-blessing {
+  margin-top: auto;
+  padding: 16px 14px;
+  border-radius: 16px;
+  background: rgba(247, 243, 233, 0.05);
+  border: 1px solid rgba(223, 186, 105, 0.2);
+  text-align: center;
+}
+
+.sidebar-blessing-ar {
+  margin: 0 0 6px;
+  color: #dfba69;
+  font-size: 1.35rem;
+  line-height: 1.5;
+}
+
+.sidebar-blessing-en {
+  margin: 0;
+  color: rgba(247, 243, 233, 0.72);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.sidebar .sidebar-footer {
+  margin-top: 0;
+  border-top: 1px solid rgba(223, 186, 105, 0.18);
+  padding-top: 14px;
+  gap: 4px;
+}
+
+.sidebar .btn-ghost {
+  color: rgba(247, 243, 233, 0.82);
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+
+.sidebar .btn-ghost:hover {
+  background: rgba(247, 243, 233, 0.08);
+  color: #fff;
+}
+
+.sidebar .sidebar-verse-btn {
+  color: #e6c67d;
+}
+
+.sidebar .btn-ghost.danger {
+  color: #f0a8a1;
+}
+
+.content-area {
+  max-width: 840px;
+  padding: 32px 28px 110px;
+}
+
+.app-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  font-size: 0.74rem;
+  color: #9e7425;
+  margin-bottom: 4px;
+}
+
+.app-shell .page-title {
+  font-size: clamp(1.9rem, 3vw, 2.35rem);
+  font-weight: 600;
+  color: #162e23;
+  letter-spacing: -0.01em;
+}
+
+/* Deep Emerald Sanctuary Hero */
+.sanctuary-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 92% 18%, rgba(223, 186, 105, 0.2), transparent 44%),
+    linear-gradient(135deg, #183428 0%, #204435 60%, #142b21 100%);
+  color: #f7f3e9;
+  border: 1px solid rgba(223, 186, 105, 0.34);
+  box-shadow: 0 18px 42px rgba(17, 36, 27, 0.18);
+  padding: 28px 28px 24px;
+}
+
+.sanctuary-hero-watermark {
+  position: absolute;
+  right: 22px;
+  bottom: -14px;
+  font-size: 6.4rem;
+  color: rgba(223, 186, 105, 0.08);
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+}
+
+.sanctuary-hero .eyebrow {
+  color: #dfba69;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.74rem;
+}
+
+.sanctuary-hero .page-title {
+  color: #fdf9f0;
+}
+
+.sanctuary-hero .stat-pill {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fdf9f0;
+  backdrop-filter: blur(8px);
+}
+
+.sanctuary-hero .stat-pill.gold {
+  background: rgba(223, 186, 105, 0.22);
+  border-color: rgba(223, 186, 105, 0.45);
+  color: #f7e4b6;
+}
+
+.sanctuary-hero .journey-meta {
+  color: rgba(247, 243, 233, 0.88);
+}
+
+.sanctuary-hero .gold-text {
+  color: #dfba69;
+}
+
+.sanctuary-hero .progress-track {
+  background: rgba(255, 255, 255, 0.14);
+  height: 10px;
+}
+
+.sanctuary-hero .progress-fill.gold {
+  background: linear-gradient(90deg, #c99d43, #f0d084);
+}
+
+/* Section Quranic Verse Calligraphy Banner */
+.section-verse-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px 22px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fffdf8 0%, #f5efe2 100%);
+  border: 1px solid rgba(181, 137, 50, 0.28);
+  box-shadow: 0 8px 24px rgba(24, 52, 40, 0.05);
+}
+
+.sv-ornament {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(223, 186, 105, 0.2);
+  border: 1px solid rgba(181, 137, 50, 0.36);
+  color: #9e7425;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  margin-top: 2px;
+}
+
+.sv-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.sv-arabic {
+  margin: 0 0 6px;
+  font-size: clamp(1.3rem, 2.6vw, 1.7rem);
+  line-height: 1.75;
+  color: #183428;
+  text-align: right;
+}
+
+.sv-translation {
+  margin: 0 0 8px;
+  font-family: "Cormorant Garamond", "Lora", Georgia, serif;
+  font-size: 1.12rem;
+  font-weight: 600;
+  font-style: italic;
+  color: #263e32;
+  line-height: 1.45;
+}
+
+.sv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.sv-ref {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(24, 52, 40, 0.08);
+  color: #183428;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.sv-note {
+  font-size: 0.82rem;
+  color: #5c6a62;
+}
+
+/* Elevated Surface & Checklist Cards */
+.app-shell .surface-card,
+.app-shell .task-card,
+.app-shell .prayer-card,
+.app-shell .avoid-card {
+  background: #ffffff;
+  border: 1px solid rgba(24, 52, 40, 0.1);
+  box-shadow: 0 6px 20px rgba(24, 52, 40, 0.04);
+}
+
+.app-shell .surface-card.soft-primary {
+  background: linear-gradient(135deg, #e7f0eb 0%, #f1f6f3 100%);
+  border: 1px solid rgba(62, 102, 85, 0.18);
+}
+
+.app-shell .surface-card.soft-gold {
+  background: linear-gradient(135deg, #fbf3df 0%, #fffaf0 100%);
+  border: 1px solid rgba(181, 137, 50, 0.28);
+}
+
+.app-shell .task-card:hover {
+  border-color: rgba(24, 52, 40, 0.22);
+  box-shadow: 0 10px 24px rgba(24, 52, 40, 0.06);
+}
+
+.app-shell .chip {
+  background: #fffdf8;
+  border-color: rgba(24, 52, 40, 0.14);
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.app-shell .chip:hover {
+  border-color: #183428;
+}
+
+.app-shell .chip.active {
+  background: #183428;
+  border-color: #183428;
+  color: #fdf9ef;
+}
+
+.app-shell .kpi strong {
+  font-family: "Cormorant Garamond", "Lora", Georgia, serif;
+  font-size: 2rem;
+  color: #183428;
+}
+
+/* Floating "Do You Know?" 1-Minute Quranic Verse Card */
+.dyk-popup {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  width: min(370px, calc(100vw - 32px));
+  background: linear-gradient(160deg, #163025 0%, #10241c 100%);
+  color: #f7f3e9;
+  border: 1px solid rgba(223, 186, 105, 0.42);
+  border-radius: 20px;
+  padding: 16px 18px 14px;
+  box-shadow: 0 20px 50px rgba(8, 19, 14, 0.34);
+  z-index: 60;
+  overflow: hidden;
+}
+
+.dyk-popup.dyk-enter {
+  animation: dykSlideIn 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes dykSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dyk-progress-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dyk-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #c99d43, #f3d792);
+}
+
+.dyk-progress-bar.running {
+  animation: dykCountdown 60s linear forwards;
+}
+
+.dyk-progress-bar.paused {
+  animation-play-state: paused;
+}
+
+@keyframes dykCountdown {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+
+.dyk-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dyk-badge {
+  background: rgba(223, 186, 105, 0.22);
+  border: 1px solid rgba(223, 186, 105, 0.45);
+  color: #f4dca1;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.dyk-ref {
+  font-size: 0.76rem;
+  color: rgba(247, 243, 233, 0.74);
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dyk-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f7f3e9;
+  font-size: 1.1rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.dyk-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.dyk-arabic {
+  margin: 0 0 6px;
+  font-size: 1.38rem;
+  line-height: 1.75;
+  color: #f3d792;
+  text-align: right;
+}
+
+.dyk-translation {
+  margin: 0 0 6px;
+  font-family: "Cormorant Garamond", "Lora", Georgia, serif;
+  font-size: 1.06rem;
+  font-style: italic;
+  color: #fdf9ee;
+  line-height: 1.4;
+}
+
+.dyk-insight {
+  margin: 0 0 12px;
+  font-size: 0.8rem;
+  color: rgba(247, 243, 233, 0.74);
+  line-height: 1.45;
+}
+
+.dyk-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dyk-action-btn {
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: transparent;
+  color: #f7f3e9;
+}
+
+.dyk-action-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dyk-action-btn.primary {
+  background: #dfba69;
+  border-color: #dfba69;
+  color: #142a20;
+}
+
+.dyk-action-btn.primary:hover {
+  background: #ecc97b;
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .content-area {
+    padding: 20px 16px 130px;
+  }
+
+  .dyk-popup {
+    right: 12px;
+    left: 12px;
+    bottom: 76px;
+    width: auto;
+  }
+
+  .section-verse-card {
+    padding: 15px 16px;
+    gap: 12px;
+  }
+
+  .sv-arabic {
+    font-size: 1.32rem;
+  }
+
+  .sanctuary-hero-watermark {
+    font-size: 4.5rem;
+  }
+}
+
 

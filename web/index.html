@@ -111,7 +111,6 @@
             <div class="auth-tabs" role="tablist" aria-label="Sign-in methods">
               <button class="auth-tab active" data-auth-tab="google" type="button" role="tab" aria-selected="true">Google</button>
               <button class="auth-tab" data-auth-tab="email" type="button" role="tab" aria-selected="false">Email</button>
-              <button class="auth-tab" data-auth-tab="phone" type="button" role="tab" aria-selected="false">Phone</button>
             </div>
 
             <div id="config-notice" class="notice-banner hidden"></div>
@@ -148,37 +147,6 @@
                 <button id="btn-forgot-password" class="btn-link" type="button">Forgot password?</button>
               </div>
             </form>
-
-            <!-- Phone SMS OTP Auth Panel -->
-            <div id="auth-panel-phone" class="auth-panel hidden">
-              <div id="phone-step-number">
-                <div class="field-group">
-                  <label for="phone-number-input">Mobile number</label>
-                  <input id="phone-number-input" type="tel" placeholder="+15551234567" autocomplete="tel" />
-                </div>
-                <p class="small-label muted" style="margin: 0 0 12px;">
-                  Include your country code (+1, +44, +880, etc.). We'll send a 6-digit SMS code.
-                </p>
-                <button id="btn-send-phone-code" class="btn-primary btn-lg" type="button">
-                  Send verification code
-                </button>
-              </div>
-
-              <div id="phone-step-code" class="hidden">
-                <div class="field-group">
-                  <label for="phone-code-input">6-digit SMS code</label>
-                  <input id="phone-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" />
-                </div>
-                <button id="btn-verify-phone-code" class="btn-primary btn-lg" type="button">
-                  Verify &amp; Sign In
-                </button>
-                <button id="btn-change-phone" class="btn-ghost" type="button" style="width:100%; text-align:center; margin-top:8px;">
-                  Use a different number
-                </button>
-              </div>
-
-              <div id="phone-recaptcha-container"></div>
-            </div>
 
             <p class="auth-foot">Private, encrypted per-account sync. Sign in with the same method on Android &amp; web.</p>
           </div>
@@ -322,7 +290,7 @@
             <div class="lp-step-card">
               <div class="lp-step-num display-serif">1</div>
               <h3 class="display-serif">Sign In Once</h3>
-              <p>Use Google, Email, or Phone on both the Android app and this website. Your profile, streak, and daily plan stay synchronized automatically.</p>
+              <p>Use Google or Email on both the Android app and this website. Your profile, streak, and daily plan stay synchronized automatically.</p>
             </div>
             <div class="lp-step-card">
               <div class="lp-step-num display-serif">2</div>
@@ -448,7 +416,7 @@
     <aside class="sidebar" aria-label="Primary navigation">
       <div class="sidebar-top">
         <div class="brand-row">
-          <div class="brand-mark" aria-hidden="true">
+          <div class="brand-mark brand-mark-gold" aria-hidden="true">
             <svg viewBox="0 0 64 64" width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M32 9l5 5.5-5 5.5-5-5.5Z" fill="#F7F3E9" />
               <path d="M32 22l4 10.5-2.1 2.4V53h-3.8V34.9L28 32.5Z" fill="#F7F3E9" />
@@ -456,7 +424,10 @@
               <path d="M36 47c11-2 16.5-11.5 15-23.5-2.6 8-7.5 12-15 17.5Z" fill="#DFBA69" />
             </svg>
           </div>
-          <span class="brand-title serif">Elwazn</span>
+          <span class="sidebar-brand-stack">
+            <span class="brand-title display-serif">Elwazn</span>
+            <span class="sidebar-brand-ar calligraphy" lang="ar" dir="rtl">الوزن</span>
+          </span>
         </div>
         <span id="sync-pill" class="sync-pill">Synced</span>
       </div>
@@ -469,7 +440,13 @@
         <button class="nav-item" data-tab="advisor" type="button">Advisor</button>
       </nav>
 
+      <div class="sidebar-blessing" aria-label="Daily reminder">
+        <p class="calligraphy sidebar-blessing-ar" lang="ar" dir="rtl">وَوَضَعَ الْمِيزَانَ</p>
+        <p class="sidebar-blessing-en">Live today in measured stillness &amp; sincerity.</p>
+      </div>
+
       <div class="sidebar-footer">
+        <button id="btn-show-verse-now" class="btn-ghost sidebar-verse-btn" type="button">Random Verse</button>
         <button id="btn-open-settings" class="btn-ghost" type="button">Settings</button>
         <button id="btn-sign-out" class="btn-ghost danger" type="button">Sign out</button>
       </div>
@@ -480,11 +457,12 @@
 
       <!-- TAB: TODAY -->
       <section id="tab-today" class="tab-panel active" aria-label="Today Dashboard">
-        <div class="hero-card">
+        <div class="hero-card sanctuary-hero">
+          <div class="sanctuary-hero-watermark calligraphy" aria-hidden="true" lang="ar" dir="rtl">الوزن</div>
           <div class="hero-head">
             <div>
               <p id="greeting-label" class="eyebrow">Good morning</p>
-              <h2 id="greeting-name" class="serif page-title">Salam, Friend</h2>
+              <h2 id="greeting-name" class="display-serif page-title">Salam, Friend</h2>
             </div>
             <div class="badge-group">
               <span id="streak-pill" class="stat-pill">0-day streak</span>
@@ -503,6 +481,8 @@
             </div>
           </div>
         </div>
+
+        <aside class="section-verse-card" data-verse-slot="today" aria-label="Inspiring Quranic verse for Today"></aside>
 
         <div class="surface-card ring-card">
           <div class="ring-box">
@@ -549,6 +529,7 @@
         <!-- Checklist Filter Chips -->
         <div class="chip-row" id="checklist-filters" role="tablist" aria-label="Checklist filter">
           <button class="chip active" data-filter="ALL" type="button">All</button>
+          <button class="chip" data-filter="FOCUS" type="button">Focus</button>
           <button class="chip" data-filter="PRAYERS" type="button">Prayers</button>
           <button class="chip" data-filter="MUST_AVOID" type="button">Must-Avoid</button>
           <button class="chip" data-filter="MUST_DO" type="button">Must-Do</button>
@@ -561,9 +542,12 @@
       <!-- TAB: EOD AUDIT -->
       <section id="tab-audit" class="tab-panel" aria-label="60-Second End of Day Audit">
         <div class="page-head">
-          <h2 class="serif page-title">60-Second EOD Audit</h2>
+          <p class="eyebrow app-eyebrow">Evening Muhasabah</p>
+          <h2 class="display-serif page-title">60-Second EOD Audit</h2>
           <p class="muted">Honest daily review—prayers, obligations, and boundaries.</p>
         </div>
+
+        <aside class="section-verse-card" data-verse-slot="audit" aria-label="Inspiring Quranic verse for EOD Audit"></aside>
 
         <div class="kpi-grid">
           <div class="surface-card kpi" id="audit-kpi-prayers-card">
@@ -631,9 +615,12 @@
       <!-- TAB: PROGRESS -->
       <section id="tab-progress" class="tab-panel" aria-label="Progress Analytics">
         <div class="page-head">
-          <h2 class="serif page-title">Progress Analytics</h2>
+          <p class="eyebrow app-eyebrow">Measured Consistency</p>
+          <h2 class="display-serif page-title">Progress Analytics</h2>
           <p class="muted">Calm trends over perfection.</p>
         </div>
+
+        <aside class="section-verse-card" data-verse-slot="progress" aria-label="Inspiring Quranic verse for Progress"></aside>
 
         <div class="segmented" role="tablist" aria-label="Timeframe">
           <button id="btn-period-weekly" class="seg-btn active" type="button">Weekly</button>
@@ -692,11 +679,15 @@
       <!-- TAB: REWARDS -->
       <section id="tab-rewards" class="tab-panel" aria-label="Rewards and Mastery Path">
         <div class="page-head">
-          <h2 class="serif page-title">Rewards & Mastery</h2>
+          <p class="eyebrow app-eyebrow">Steadfastness &amp; Growth</p>
+          <h2 class="display-serif page-title">Rewards & Mastery</h2>
           <p class="muted">Every quiet check-in builds lasting alignment.</p>
         </div>
 
-        <div class="hero-card">
+        <aside class="section-verse-card" data-verse-slot="rewards" aria-label="Inspiring Quranic verse for Rewards"></aside>
+
+        <div class="hero-card sanctuary-hero">
+          <div class="sanctuary-hero-watermark calligraphy" aria-hidden="true" lang="ar" dir="rtl">إِحْسَان</div>
           <div class="journey-meta">
             <span>Path to Elwazn Mastery</span>
             <strong id="rewards-journey-label" class="gold-text">0% to Mastery</strong>
@@ -726,11 +717,14 @@
       <section id="tab-advisor" class="tab-panel" aria-label="Ask Elwazn Advisor">
         <div class="page-head row-between">
           <div>
-            <h2 class="serif page-title">Ask Elwazn</h2>
+            <p class="eyebrow app-eyebrow">Quranic Perspective</p>
+            <h2 class="display-serif page-title">Ask Elwazn</h2>
             <p class="muted">Synced guidance for modern life.</p>
           </div>
           <button id="btn-clear-chat" class="btn-ghost" type="button">Clear</button>
         </div>
+
+        <aside class="section-verse-card" data-verse-slot="advisor" aria-label="Inspiring Quranic verse for Advisor"></aside>
 
         <div id="advisor-messages" class="chat-feed"></div>
 
@@ -762,14 +756,42 @@
       <button class="bnav-item" data-tab="rewards" type="button">Rewards</button>
       <button class="bnav-item" data-tab="advisor" type="button">Advisor</button>
     </nav>
+    <!-- Floating Random "Do You Know?" Quranic Verse Card (cycles every 60s) -->
+    <aside id="dyk-verse-popup" class="dyk-popup hidden" role="complementary" aria-live="polite" aria-label="Do you know Quranic verse reflection">
+      <div class="dyk-progress-track" aria-hidden="true">
+        <div id="dyk-progress-bar" class="dyk-progress-bar"></div>
+      </div>
+      <div class="dyk-head">
+        <span class="dyk-badge">Do you know?</span>
+        <span id="dyk-ref" class="dyk-ref">Surah Ar-Ra'd 13:28</span>
+        <button id="btn-dyk-close" class="dyk-icon-btn" type="button" aria-label="Dismiss verse reflection">×</button>
+      </div>
+      <p id="dyk-arabic" class="calligraphy dyk-arabic" lang="ar" dir="rtl"></p>
+      <p id="dyk-translation" class="dyk-translation"></p>
+      <p id="dyk-insight" class="dyk-insight"></p>
+      <div class="dyk-actions">
+        <button id="btn-dyk-pause" class="dyk-action-btn" type="button">Pause</button>
+        <button id="btn-dyk-next" class="dyk-action-btn primary" type="button">Next Verse</button>
+      </div>
+    </aside>
   </div>
 
   <!-- Settings Modal -->
   <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal-card">
       <div class="section-head">
-        <h3 id="settings-title" class="serif">Settings</h3>
+        <h3 id="settings-title" class="display-serif">Settings</h3>
         <button id="btn-close-settings" class="btn-ghost" type="button">Close</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <strong>1-Minute Quranic Reflections</strong>
+          <p class="muted small-label">Show a random “Do you know?” Quranic verse card every minute.</p>
+        </div>
+        <label class="switch">
+          <input id="toggle-dyk-verses" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
       </div>
       <div class="setting-row">
         <div>

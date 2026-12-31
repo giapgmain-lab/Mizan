@@ -2,8 +2,19 @@
 export const MUST_AVOID_RESET_THRESHOLD = 3;
 export const PRAYER_REWARD_PCT = 1;
 export const MUST_DO_REWARD_PCT = 1;
+export const FOCUS_ACTION_REWARD_PCT = 2;
 export const AVOID_SLIP_PENALTY_PCT = 2;
 export const RESET_TRIGGER_EXTRA_PENALTY_PCT = 5;
+
+export function defaultFocusTasks() {
+  return [
+    { id: "t1", title: "Take 3 quiet breaths before unlocking your phone", pillar: "MIND", takeaway: "Mindful stillness resets attention before digital noise begins.", verseRef: "Surah 13:28", done: false, points: 20 },
+    { id: "t2", title: "Complete one small promise you made to yourself", pillar: "INTEGRITY", takeaway: "Kept micro-commitments quietly rebuild self-trust.", verseRef: "Surah 17:34", done: false, points: 20 },
+    { id: "t3", title: "Skip one impulse scroll by switching apps away", pillar: "MIND", takeaway: "Reducing friction around calm beats relying on willpower.", verseRef: "Surah 23:3", done: false, points: 20 },
+    { id: "t4", title: "Pause 2 seconds before replying to a tricky message", pillar: "SPEECH", takeaway: "Brief space turns reaction into thoughtful response.", verseRef: "Surah 41:34", done: false, points: 20 },
+    { id: "t5", title: "Set a calm stopping time for work screens tonight", pillar: "BALANCE", takeaway: "Rest protects tomorrow's clarity and emotional patience.", verseRef: "Surah 78:9", done: false, points: 20 }
+  ];
+}
 
 export function defaultPrayers() {
   return [
@@ -265,7 +276,7 @@ export function ensureChecklist(plan) {
     prayers: Array.isArray(safePlan.prayers) && safePlan.prayers.length ? safePlan.prayers : defaultPrayers(),
     mustDos: Array.isArray(safePlan.mustDos) && safePlan.mustDos.length ? safePlan.mustDos : defaultMustDos(),
     mustAvoids: Array.isArray(safePlan.mustAvoids) && safePlan.mustAvoids.length ? safePlan.mustAvoids : defaultMustAvoids(),
-    tasks: Array.isArray(safePlan.tasks) ? safePlan.tasks : [],
+    tasks: Array.isArray(safePlan.tasks) && safePlan.tasks.length ? safePlan.tasks : defaultFocusTasks(),
     resetFocusItems: Array.isArray(safePlan.resetFocusItems) ? safePlan.resetFocusItems : [],
     resetPlanSummary: typeof safePlan.resetPlanSummary === "string" ? safePlan.resetPlanSummary : ""
   };

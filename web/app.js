@@ -4,10 +4,8 @@ import {
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
-  RecaptchaVerifier,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signInWithPhoneNumber,
   signInWithPopup,
   signOut,
   updateProfile
@@ -35,16 +33,19 @@ import {
 } from "./firebase-config.js";
 import {
   AVOID_SLIP_PENALTY_PCT,
+  FOCUS_ACTION_REWARD_PCT,
   MUST_AVOID_RESET_THRESHOLD,
   MUST_DO_REWARD_PCT,
   PRAYER_REWARD_PCT,
   RESET_TRIGGER_EXTRA_PENALTY_PCT,
   calculateScore,
+  defaultFocusTasks,
   defaultMustAvoids,
   defaultMustDos,
   defaultPrayers,
   ensureChecklist
 } from "./checklist-catalog.js";
+import { DO_YOU_KNOW_VERSES, SECTION_VERSES } from "./verses.js";
 
 const PILLARS = [
   { id: "MIND", label: "Mind & Reflection", short: "Mind", color: "#4B7A67" },
@@ -109,9 +110,13 @@ let app = null;
 let auth = null;
 let db = null;
 let webAiModel = null;
-let phoneConfirmation = null;
-let recaptchaVerifier = null;
 let isCreateEmailAccount = false;
+let dykTimer = null;
+let dykInitialTimer = null;
+let dykLastIndex = -1;
+let dykPaused = false;
+const DYK_INTERVAL_MS = 60000;
+const DYK_PREF_KEY = "elwazn_dyk_enabled";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -213,7 +218,6 @@ async function initFirebase() {
     notice.classList.remove("hidden");
     document.getElementById("btn-google-signin").disabled = true;
     document.getElementById("btn-email-submit").disabled = true;
-    document.getElementById("btn-send-phone-code").disabled = true;
     return;
   }
 
@@ -258,6 +262,7 @@ async function initFirebase() {
     teardownListeners();
     state.user = user;
     if (!user) {
+      stopDykRotation();
       document.getElementById("auth-view").classList.remove("hidden");
       document.getElementById("app-shell").classList.add("hidden");
       applyTheme("sage");
@@ -266,19 +271,21 @@ async function initFirebase() {
     document.getElementById("auth-view").classList.add("hidden");
     document.getElementById("app-shell").classList.remove("hidden");
     setError("app-error", "");
-    await ensureProfileAndDemo(user);
-    subscribeAll(user.uid);
+    renderSectionVerses();
+    startDykRotation();
+    renderAll();
+    try {
+      await ensureProfileAndDemo(user);
+    } catch (err) {
+      setError("app-error", err?.message || "Could not finish initial sync. Live data will still try to connect.");
+    } finally {
+      subscribeAll(user.uid);
+    }
   });
 }
 
 function starterTasks() {
-  return [
-    { id: "t1", title: "Take 3 quiet breaths before unlocking your phone", pillar: "MIND", takeaway: "Mindful stillness resets attention before digital noise begins.", verseRef: "Surah 13:28", done: false, points: 20 },
-    { id: "t2", title: "Complete one small promise you made to yourself", pillar: "INTEGRITY", takeaway: "Kept micro-commitments quietly rebuild self-trust.", verseRef: "Surah 17:34", done: false, points: 20 },
-    { id: "t3", title: "Skip one impulse scroll by switching apps away", pillar: "MIND", takeaway: "Reducing friction around calm beats relying on willpower.", verseRef: "Surah 23:3", done: false, points: 20 },
-    { id: "t4", title: "Pause 2 seconds before replying to a tricky message", pillar: "SPEECH", takeaway: "Brief space turns reaction into thoughtful response.", verseRef: "Surah 41:34", done: false, points: 20 },
-    { id: "t5", title: "Set a calm stopping time for work screens tonight", pillar: "BALANCE", takeaway: "Rest protects tomorrow's clarity and emotional patience.", verseRef: "Surah 78:9", done: false, points: 20 }
-  ];
+  return defaultFocusTasks();
 }
 
 async function ensureProfileAndDemo(user) {
@@ -487,7 +494,11 @@ function makeSectionHeader(title, subtitle, badgeText, isWarning = false) {
 function renderToday() {
   const profile = state.profile;
   const rawPlan = getTodayPlan();
-  const plan = rawPlan ? ensureChecklist(rawPlan) : null;
+  const plan = rawPlan
+    ? ensureChecklist(rawPlan)
+    : state.user
+    ? ensureChecklist({ dateKey: todayKey(), energyLevel: "STEADY" })
+    : null;
   const prayers = plan ? plan.prayers : [];
   const mustDos = plan ? plan.mustDos : [];
   const mustAvoids = plan ? plan.mustAvoids : [];
@@ -580,7 +591,62 @@ function renderToday() {
     return;
   }
 
-  // 1. Mandatory Prayers
+  const energyLabel = energy.charAt(0) + energy.slice(1).toLowerCase();
+  if (!rawPlan) {
+    const syncNote = el("p", "section-sub", "Syncing your account checklist — you can start checking actions right away.");
+    sections.appendChild(syncNote);
+  }
+
+  // 1. Focus / Recovery Actions (immediately below Energy selector)
+  if (state.checklistFilter === "ALL" || state.checklistFilter === "FOCUS") {
+    sections.appendChild(
+      makeSectionHeader(
+        resetActive ? "Recovery Focus Actions" : "Today's Focus Actions",
+        `${energyLabel} pace • ${tasks.filter((t) => t.done).length}/${tasks.length} done`,
+        `+${FOCUS_ACTION_REWARD_PCT}% each`
+      )
+    );
+    tasks.forEach((task) => {
+      const meta = pillarMeta(task.pillar);
+      const card = el("div", `task-card${task.done ? " done" : ""}`);
+      const row = el("div", "task-row");
+      const checkBtn = el("button", `task-check${task.done ? " checked" : ""}`, task.done ? "✓" : "");
+      checkBtn.type = "button";
+      checkBtn.setAttribute(
+        "aria-label",
+        task.done ? `Mark focus action undone: ${task.title}` : `Mark focus action complete: ${task.title}`
+      );
+      checkBtn.setAttribute("aria-pressed", task.done ? "true" : "false");
+      checkBtn.addEventListener("click", () => toggleTask(plan, task.id));
+
+      const main = el("div", "task-main");
+      main.addEventListener("click", () => {
+        state.expandedId = state.expandedId === task.id ? null : task.id;
+        renderToday();
+      });
+      main.appendChild(el("p", "task-title", task.title));
+      const tag = el("span", "pillar-tag", meta.short);
+      tag.style.color = meta.color;
+      main.appendChild(tag);
+
+      row.append(
+        checkBtn,
+        main,
+        el("span", `status-tag${task.done ? "" : " pending"}`, task.done ? "Done" : `+${FOCUS_ACTION_REWARD_PCT}%`)
+      );
+      card.appendChild(row);
+
+      if (state.expandedId === task.id) {
+        const detail = el("div", "task-detail");
+        if (task.takeaway) detail.appendChild(el("p", "", task.takeaway));
+        if (task.verseRef) detail.appendChild(el("span", "verse-pill", task.verseRef));
+        card.appendChild(detail);
+      }
+      sections.appendChild(card);
+    });
+  }
+
+  // 2. Mandatory Prayers
   if (state.checklistFilter === "ALL" || state.checklistFilter === "PRAYERS") {
     sections.appendChild(
       makeSectionHeader("Mandatory Prayers", `${score.prayersDone}/${score.prayersTotal} prayed`, `+${PRAYER_REWARD_PCT}% each`)
@@ -697,46 +763,6 @@ function renderToday() {
         const detail = el("div", "task-detail");
         if (item.modernExample) detail.appendChild(el("p", "", item.modernExample));
         if (item.verseRef) detail.appendChild(el("span", "verse-pill", item.verseRef));
-        card.appendChild(detail);
-      }
-      sections.appendChild(card);
-    });
-  }
-
-  // 4. Focus / Recovery Actions
-  if (state.checklistFilter === "ALL" && tasks.length > 0) {
-    sections.appendChild(
-      makeSectionHeader(
-        resetActive ? "Recovery Focus Actions" : "Today's Focus Actions",
-        `${tasks.filter((t) => t.done).length}/${tasks.length} done`,
-        "+2% each"
-      )
-    );
-    tasks.forEach((task) => {
-      const meta = pillarMeta(task.pillar);
-      const card = el("div", `task-card${task.done ? " done" : ""}`);
-      const row = el("div", "task-row");
-      const checkBtn = el("button", `task-check${task.done ? " checked" : ""}`, task.done ? "✓" : "");
-      checkBtn.type = "button";
-      checkBtn.addEventListener("click", () => toggleTask(plan, task.id));
-
-      const main = el("div", "task-main");
-      main.addEventListener("click", () => {
-        state.expandedId = state.expandedId === task.id ? null : task.id;
-        renderToday();
-      });
-      main.appendChild(el("p", "task-title", task.title));
-      const tag = el("span", "pillar-tag", meta.short);
-      tag.style.color = meta.color;
-      main.appendChild(tag);
-
-      row.append(checkBtn, main);
-      card.appendChild(row);
-
-      if (state.expandedId === task.id) {
-        const detail = el("div", "task-detail");
-        if (task.takeaway) detail.appendChild(el("p", "", task.takeaway));
-        if (task.verseRef) detail.appendChild(el("span", "verse-pill", task.verseRef));
         card.appendChild(detail);
       }
       sections.appendChild(card);
@@ -945,26 +971,56 @@ async function exitResetMode() {
 async function toggleTask(plan, taskId) {
   if (!state.user || !plan) return;
   const uid = state.user.uid;
-  const target = plan.tasks.find((t) => t.id === taskId);
+  const sourceTasks = Array.isArray(plan.tasks) && plan.tasks.length ? plan.tasks : defaultFocusTasks();
+  const target = sourceTasks.find((t) => t.id === taskId);
   if (!target) return;
   const nextDone = !target.done;
-  const updatedTasks = plan.tasks.map((t) => (t.id === taskId ? { ...t, done: nextDone } : t));
+  const updatedTasks = sourceTasks.slice(0, 10).map((t) => (t.id === taskId ? { ...t, done: nextDone } : t));
   const energy = ALLOWED_ENERGY.has(plan.energyLevel) ? plan.energyLevel : "STEADY";
 
   try {
     await runTransaction(db, async (tx) => {
       const planRef = doc(db, "users", uid, "daily_plans", plan.dateKey);
       const profileRef = doc(db, "users", uid);
+      const planSnap = await tx.get(planRef);
       const profileSnap = await tx.get(profileRef);
-      tx.update(planRef, {
-        tasks: updatedTasks,
-        energyLevel: energy,
-        demoSeeded: false,
-        updatedAt: serverTimestamp()
-      });
+      if (planSnap.exists()) {
+        tx.update(planRef, {
+          tasks: updatedTasks,
+          energyLevel: energy,
+          demoSeeded: false,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        const prayers = Array.isArray(plan.prayers) && plan.prayers.length ? plan.prayers : defaultPrayers();
+        const mustDos = Array.isArray(plan.mustDos) && plan.mustDos.length ? plan.mustDos : defaultMustDos();
+        const mustAvoids = Array.isArray(plan.mustAvoids) && plan.mustAvoids.length ? plan.mustAvoids : defaultMustAvoids();
+        const score = calculateScore(prayers, mustDos, mustAvoids);
+        tx.set(planRef, {
+          userId: uid,
+          dateKey: plan.dateKey,
+          tasks: updatedTasks,
+          completionPercent: score.completionPercent,
+          energyLevel: energy,
+          demoSeeded: false,
+          prayers,
+          mustDos,
+          mustAvoids,
+          resetModeActive: score.needsReset,
+          resetPenaltyApplied: score.needsReset,
+          penaltyPoints: score.penaltyPoints,
+          resetPlanSummary: "",
+          resetFocusItems: [],
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
       if (profileSnap.exists()) {
         const currentPct = Number(profileSnap.data().journeyPercent || 0);
-        const nextPct = Math.max(0, Math.min(100, currentPct + (nextDone ? 2 : -2)));
+        const nextPct = Math.max(
+          0,
+          Math.min(100, currentPct + (nextDone ? FOCUS_ACTION_REWARD_PCT : -FOCUS_ACTION_REWARD_PCT))
+        );
         const badges = new Set(Array.isArray(profileSnap.data().unlockedBadges) ? profileSnap.data().unlockedBadges : []);
         if (nextDone) badges.add("first_spark");
         if (nextPct >= 50) badges.add("mizan_balanced");
@@ -975,19 +1031,50 @@ async function toggleTask(plan, taskId) {
         });
       }
     });
-    if (nextDone) showToast("Focus action complete. +2% Master Journey.");
+    showToast(
+      nextDone
+        ? `Focus action complete. +${FOCUS_ACTION_REWARD_PCT}% Master Journey.`
+        : "Focus action marked undone."
+    );
   } catch (err) {
     setError("app-error", err?.message || "Could not update task.");
   }
 }
 
 async function setTodayEnergy(energy) {
-  const plan = getTodayPlan();
-  if (!state.user || !plan || !ALLOWED_ENERGY.has(energy)) return;
+  if (!state.user || !ALLOWED_ENERGY.has(energy)) return;
+  const uid = state.user.uid;
+  const rawPlan = getTodayPlan();
+  const dateKey = rawPlan?.dateKey || todayKey();
   try {
-    await updateDoc(doc(db, "users", state.user.uid, "daily_plans", plan.dateKey), {
-      energyLevel: energy,
-      updatedAt: serverTimestamp()
+    await runTransaction(db, async (tx) => {
+      const planRef = doc(db, "users", uid, "daily_plans", dateKey);
+      const snap = await tx.get(planRef);
+      if (snap.exists()) {
+        tx.update(planRef, {
+          energyLevel: energy,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        tx.set(planRef, {
+          userId: uid,
+          dateKey,
+          tasks: defaultFocusTasks(),
+          completionPercent: 0,
+          energyLevel: energy,
+          demoSeeded: false,
+          prayers: defaultPrayers(),
+          mustDos: defaultMustDos(),
+          mustAvoids: defaultMustAvoids(),
+          resetModeActive: false,
+          resetPenaltyApplied: false,
+          penaltyPoints: 0,
+          resetPlanSummary: "",
+          resetFocusItems: [],
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
     });
     showToast(`Energy set to ${energy.charAt(0) + energy.slice(1).toLowerCase()}.`);
   } catch (err) {
@@ -1477,16 +1564,8 @@ function describeWebAuthError(err) {
       return "An account already exists with this email. Try signing in instead.";
     case "auth/weak-password":
       return "Password must be at least 6 characters.";
-    case "auth/invalid-phone-number":
-      return "Use international format, e.g. +15551234567.";
-    case "auth/invalid-verification-code":
-      return "That 6-digit code is incorrect. Please check and try again.";
-    case "auth/code-expired":
-      return "Verification code expired. Please request a new code.";
     case "auth/too-many-requests":
       return "Too many attempts. Please wait a moment and try again.";
-    case "auth/billing-not-enabled":
-      return "Live SMS requires Firebase's Blaze plan or configured test phone numbers in Firebase Console.";
     case "auth/popup-closed-by-user":
       return "Sign-in popup was closed before finishing.";
     default:
@@ -1494,15 +1573,139 @@ function describeWebAuthError(err) {
   }
 }
 
-function clearRecaptcha() {
-  if (recaptchaVerifier) {
-    try {
-      recaptchaVerifier.clear();
-    } catch (_) {
-      // ignore teardown errors
-    }
-    recaptchaVerifier = null;
+function isDykEnabled() {
+  try {
+    return localStorage.getItem(DYK_PREF_KEY) !== "false";
+  } catch (_) {
+    return true;
   }
+}
+
+function setDykEnabled(enabled) {
+  try {
+    localStorage.setItem(DYK_PREF_KEY, enabled ? "true" : "false");
+  } catch (_) {
+    // ignore storage errors
+  }
+  if (enabled) {
+    dykPaused = false;
+    updateDykPauseButton();
+    if (state.user) {
+      showRandomDykVerse(true);
+      scheduleDykInterval();
+    }
+  } else {
+    stopDykRotation();
+  }
+}
+
+function renderSectionVerses() {
+  document.querySelectorAll("[data-verse-slot]").forEach((slot) => {
+    const verse = SECTION_VERSES[slot.dataset.verseSlot];
+    if (!verse) return;
+    clear(slot);
+
+    const ornament = el("div", "sv-ornament", "✦");
+    ornament.setAttribute("aria-hidden", "true");
+
+    const body = el("div", "sv-body");
+    const ar = el("p", "calligraphy sv-arabic", verse.arabic);
+    ar.setAttribute("lang", "ar");
+    ar.setAttribute("dir", "rtl");
+    const tr = el("p", "sv-translation", `“${verse.translation}”`);
+    const meta = el("div", "sv-meta");
+    meta.appendChild(el("span", "sv-ref", verse.ref));
+    meta.appendChild(el("span", "sv-note", verse.note));
+    body.append(ar, tr, meta);
+
+    slot.append(ornament, body);
+  });
+}
+
+function pickRandomDykIndex() {
+  if (DO_YOU_KNOW_VERSES.length <= 1) return 0;
+  let next = Math.floor(Math.random() * DO_YOU_KNOW_VERSES.length);
+  if (next === dykLastIndex) {
+    next = (next + 1) % DO_YOU_KNOW_VERSES.length;
+  }
+  dykLastIndex = next;
+  return next;
+}
+
+function restartDykProgressBar() {
+  const bar = document.getElementById("dyk-progress-bar");
+  if (!bar) return;
+  bar.classList.remove("running", "paused");
+  void bar.offsetWidth;
+  if (!dykPaused && isDykEnabled()) {
+    bar.classList.add("running");
+  }
+}
+
+function updateDykPauseButton() {
+  const btn = document.getElementById("btn-dyk-pause");
+  if (btn) btn.textContent = dykPaused ? "Resume" : "Pause";
+  const bar = document.getElementById("dyk-progress-bar");
+  if (bar) bar.classList.toggle("paused", dykPaused);
+}
+
+function showRandomDykVerse(force = false) {
+  const popup = document.getElementById("dyk-verse-popup");
+  if (!popup || !state.user) return;
+  if (!force && (!isDykEnabled() || dykPaused)) return;
+  const verse = DO_YOU_KNOW_VERSES[pickRandomDykIndex()];
+  document.getElementById("dyk-ref").textContent = verse.ref;
+  document.getElementById("dyk-arabic").textContent = verse.arabic;
+  document.getElementById("dyk-translation").textContent = `“${verse.translation}”`;
+  document.getElementById("dyk-insight").textContent = verse.insight;
+  popup.classList.remove("hidden");
+  popup.classList.remove("dyk-enter");
+  void popup.offsetWidth;
+  popup.classList.add("dyk-enter");
+  updateDykPauseButton();
+  restartDykProgressBar();
+}
+
+function scheduleDykInterval() {
+  if (dykTimer) {
+    clearInterval(dykTimer);
+    dykTimer = null;
+  }
+  if (!isDykEnabled() || dykPaused) return;
+  dykTimer = setInterval(() => {
+    if (state.user && isDykEnabled() && !dykPaused) {
+      showRandomDykVerse(false);
+    }
+  }, DYK_INTERVAL_MS);
+}
+
+function startDykRotation() {
+  stopDykRotation();
+  const toggle = document.getElementById("toggle-dyk-verses");
+  if (toggle) toggle.checked = isDykEnabled();
+  if (!isDykEnabled()) return;
+  dykPaused = false;
+  dykInitialTimer = setTimeout(() => {
+    if (state.user && isDykEnabled() && !dykPaused) {
+      showRandomDykVerse(false);
+    }
+  }, 3500);
+  scheduleDykInterval();
+}
+
+function stopDykRotation() {
+  if (dykInitialTimer) {
+    clearTimeout(dykInitialTimer);
+    dykInitialTimer = null;
+  }
+  if (dykTimer) {
+    clearInterval(dykTimer);
+    dykTimer = null;
+  }
+  const popup = document.getElementById("dyk-verse-popup");
+  if (popup) popup.classList.add("hidden");
+  const bar = document.getElementById("dyk-progress-bar");
+  if (bar) bar.classList.remove("running", "paused");
 }
 
 function switchAuthTab(tab) {
@@ -1513,13 +1716,10 @@ function switchAuthTab(tab) {
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-selected", active ? "true" : "false");
   });
-  ["google", "email", "phone"].forEach((id) => {
+  ["google", "email"].forEach((id) => {
     const panel = document.getElementById(`auth-panel-${id}`);
     if (panel) panel.classList.toggle("hidden", id !== tab);
   });
-  if (tab !== "phone") {
-    clearRecaptcha();
-  }
 }
 
 function bindEvents() {
@@ -1634,73 +1834,39 @@ function bindEvents() {
     }
   });
 
-  document.getElementById("btn-send-phone-code").addEventListener("click", async () => {
-    if (!auth) return;
-    setError("auth-error", "");
-    setAuthStatus("");
-    const raw = document.getElementById("phone-number-input").value.trim().replace(/[\s-]/g, "");
-    if (!/^\+[1-9]\d{7,14}$/.test(raw)) {
-      setError("auth-error", "Use international format, e.g. +15551234567.");
-      return;
-    }
-    const btn = document.getElementById("btn-send-phone-code");
-    btn.disabled = true;
-    try {
-      clearRecaptcha();
-      recaptchaVerifier = new RecaptchaVerifier(auth, "phone-recaptcha-container", {
-        size: "invisible"
-      });
-      phoneConfirmation = await signInWithPhoneNumber(auth, raw, recaptchaVerifier);
-      document.getElementById("phone-step-number").classList.add("hidden");
-      document.getElementById("phone-step-code").classList.remove("hidden");
-      setAuthStatus("Verification code sent via SMS.");
-    } catch (err) {
-      clearRecaptcha();
-      setError("auth-error", describeWebAuthError(err));
-    } finally {
-      btn.disabled = false;
-    }
-  });
-
-  document.getElementById("btn-verify-phone-code").addEventListener("click", async () => {
-    if (!phoneConfirmation) return;
-    setError("auth-error", "");
-    setAuthStatus("");
-    const code = document.getElementById("phone-code-input").value.trim();
-    if (!/^\d{6}$/.test(code)) {
-      setError("auth-error", "Enter the 6-digit verification code.");
-      return;
-    }
-    const btn = document.getElementById("btn-verify-phone-code");
-    btn.disabled = true;
-    try {
-      await phoneConfirmation.confirm(code);
-      phoneConfirmation = null;
-      document.getElementById("phone-code-input").value = "";
-      document.getElementById("phone-step-code").classList.add("hidden");
-      document.getElementById("phone-step-number").classList.remove("hidden");
-      clearRecaptcha();
-    } catch (err) {
-      setError("auth-error", describeWebAuthError(err));
-    } finally {
-      btn.disabled = false;
-    }
-  });
-
-  document.getElementById("btn-change-phone").addEventListener("click", () => {
-    phoneConfirmation = null;
-    clearRecaptcha();
-    document.getElementById("phone-code-input").value = "";
-    document.getElementById("phone-step-code").classList.add("hidden");
-    document.getElementById("phone-step-number").classList.remove("hidden");
-    setError("auth-error", "");
-    setAuthStatus("");
-  });
-
   document.getElementById("btn-sign-out").addEventListener("click", async () => {
     teardownListeners();
-    clearRecaptcha();
+    stopDykRotation();
     if (auth) await signOut(auth);
+  });
+
+  document.getElementById("btn-show-verse-now").addEventListener("click", () => {
+    dykPaused = false;
+    showRandomDykVerse(true);
+    if (isDykEnabled()) scheduleDykInterval();
+  });
+
+  document.getElementById("btn-dyk-close").addEventListener("click", () => {
+    document.getElementById("dyk-verse-popup").classList.add("hidden");
+  });
+
+  document.getElementById("btn-dyk-next").addEventListener("click", () => {
+    showRandomDykVerse(true);
+    if (isDykEnabled() && !dykPaused) scheduleDykInterval();
+  });
+
+  document.getElementById("btn-dyk-pause").addEventListener("click", () => {
+    dykPaused = !dykPaused;
+    updateDykPauseButton();
+    if (dykPaused) {
+      if (dykTimer) {
+        clearInterval(dykTimer);
+        dykTimer = null;
+      }
+    } else if (isDykEnabled()) {
+      restartDykProgressBar();
+      scheduleDykInterval();
+    }
   });
 
   document.querySelectorAll("[data-tab]").forEach((btn) => {
@@ -1760,6 +1926,9 @@ function bindEvents() {
   });
   document.getElementById("btn-close-settings").addEventListener("click", () => {
     document.getElementById("settings-modal").classList.add("hidden");
+  });
+  document.getElementById("toggle-dyk-verses").addEventListener("change", (e) => {
+    setDykEnabled(Boolean(e.target.checked));
   });
   document.getElementById("toggle-demo").addEventListener("change", (e) => {
     toggleDemoHistory(Boolean(e.target.checked));
