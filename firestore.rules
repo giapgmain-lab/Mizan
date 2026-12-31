@@ -1,0 +1,223 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidPillars(p) {
+      return p is map &&
+        p.keys().hasAll(['mind', 'integrity', 'finance', 'speech', 'balance']) &&
+        p.keys().hasOnly(['mind', 'integrity', 'finance', 'speech', 'balance']) &&
+        p.mind is int && p.mind >= 1 && p.mind <= 5 &&
+        p.integrity is int && p.integrity >= 1 && p.integrity <= 5 &&
+        p.finance is int && p.finance >= 1 && p.finance <= 5 &&
+        p.speech is int && p.speech >= 1 && p.speech <= 5 &&
+        p.balance is int && p.balance >= 1 && p.balance <= 5;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.onboardingCompleted is bool &&
+        isValidPillars(data.pillars) &&
+        data.journeyPercent is int && data.journeyPercent >= 0 && data.journeyPercent <= 100 &&
+        data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 10000 &&
+        data.graceTokens is int && data.graceTokens >= 0 && data.graceTokens <= 10 &&
+        data.selectedThemeId is string && data.selectedThemeId in ['sage', 'sand', 'slate', 'amber'] &&
+        data.unlockedBadges is list && data.unlockedBadges.size() <= 30 &&
+        (data.unlockedBadges.size() == 0 || data.unlockedBadges[0] is string) &&
+        data.demoDataLoaded is bool &&
+        (!('resetModeActive' in data) || data.resetModeActive is bool) &&
+        (!('totalPenalties' in data) || (data.totalPenalties is int && data.totalPenalties >= 0 && data.totalPenalties <= 10000)) &&
+        (!('lastPenaltyDate' in data) || (data.lastPenaltyDate is string && data.lastPenaltyDate.size() <= 20)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyPlan(data, userId) {
+      return data.userId == userId &&
+        data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.tasks is list && data.tasks.size() <= 10 &&
+        (data.tasks.size() == 0 || data.tasks[0] is map) &&
+        data.completionPercent is int && data.completionPercent >= 0 && data.completionPercent <= 100 &&
+        data.energyLevel is string && data.energyLevel in ['LOW', 'STEADY', 'ENERGIZED'] &&
+        data.demoSeeded is bool &&
+        (!('prayers' in data) || (data.prayers is list && data.prayers.size() <= 10 && (data.prayers.size() == 0 || data.prayers[0] is map))) &&
+        (!('mustDos' in data) || (data.mustDos is list && data.mustDos.size() <= 15 && (data.mustDos.size() == 0 || data.mustDos[0] is map))) &&
+        (!('mustAvoids' in data) || (data.mustAvoids is list && data.mustAvoids.size() <= 20 && (data.mustAvoids.size() == 0 || data.mustAvoids[0] is map))) &&
+        (!('resetModeActive' in data) || data.resetModeActive is bool) &&
+        (!('resetPenaltyApplied' in data) || data.resetPenaltyApplied is bool) &&
+        (!('penaltyPoints' in data) || (data.penaltyPoints is int && data.penaltyPoints >= 0 && data.penaltyPoints <= 100)) &&
+        (!('resetPlanSummary' in data) || (data.resetPlanSummary is string && data.resetPlanSummary.size() <= 1200)) &&
+        (!('resetFocusItems' in data) || (data.resetFocusItems is list && data.resetFocusItems.size() <= 10 && (data.resetFocusItems.size() == 0 || data.resetFocusItems[0] is string))) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEodAudit(data, userId) {
+      return data.userId == userId &&
+        data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.mood is string && data.mood in ['LOW', 'STEADY', 'ENERGIZED'] &&
+        data.reflection is string && data.reflection.size() <= 500 &&
+        data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 50 &&
+        data.missedCount is int && data.missedCount >= 0 && data.missedCount <= 50 &&
+        data.completionPercent is int && data.completionPercent >= 0 && data.completionPercent <= 100 &&
+        data.whatNailed is string && data.whatNailed.size() <= 600 &&
+        data.whatSlipped is string && data.whatSlipped.size() <= 600 &&
+        data.tomorrowTweak is string && data.tomorrowTweak.size() <= 600 &&
+        data.demoSeeded is bool &&
+        (!('prayersDoneCount' in data) || (data.prayersDoneCount is int && data.prayersDoneCount >= 0 && data.prayersDoneCount <= 10)) &&
+        (!('prayersTotal' in data) || (data.prayersTotal is int && data.prayersTotal >= 0 && data.prayersTotal <= 10)) &&
+        (!('mustDosDoneCount' in data) || (data.mustDosDoneCount is int && data.mustDosDoneCount >= 0 && data.mustDosDoneCount <= 20)) &&
+        (!('mustDosTotal' in data) || (data.mustDosTotal is int && data.mustDosTotal >= 0 && data.mustDosTotal <= 20)) &&
+        (!('mustAvoidBrokenCount' in data) || (data.mustAvoidBrokenCount is int && data.mustAvoidBrokenCount >= 0 && data.mustAvoidBrokenCount <= 25)) &&
+        (!('penaltyApplied' in data) || data.penaltyApplied is bool) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdvisorMessage(data, userId) {
+      return data.userId == userId &&
+        data.role is string && data.role in ['user', 'model'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+        data.verseRef is string && data.verseRef.size() <= 120 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPatternInsight(data, userId) {
+      return data.userId == userId &&
+        data.period is string && data.period in ['WEEKLY', 'MONTHLY'] &&
+        data.strengths is string && data.strengths.size() <= 600 &&
+        data.dropOffPattern is string && data.dropOffPattern.size() <= 600 &&
+        data.nextFocus is string && data.nextFocus.size() <= 600 &&
+        data.summary is string && data.summary.size() <= 1000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'onboardingCompleted', 'pillars', 'journeyPercent', 'currentStreak', 'graceTokens', 'selectedThemeId', 'unlockedBadges', 'demoDataLoaded', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'onboardingCompleted', 'pillars', 'journeyPercent', 'currentStreak', 'graceTokens', 'selectedThemeId', 'unlockedBadges', 'demoDataLoaded', 'resetModeActive', 'totalPenalties', 'lastPenaltyDate', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'onboardingCompleted', 'pillars', 'journeyPercent', 'currentStreak', 'graceTokens', 'selectedThemeId', 'unlockedBadges', 'demoDataLoaded', 'resetModeActive', 'totalPenalties', 'lastPenaltyDate', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /daily_plans/{dateId} {
+        allow get: if isOwner(userId) && isValidId(dateId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(dateId) &&
+          incoming().keys().hasAll(['userId', 'dateKey', 'tasks', 'completionPercent', 'energyLevel', 'demoSeeded', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dateKey', 'tasks', 'completionPercent', 'energyLevel', 'demoSeeded', 'prayers', 'mustDos', 'mustAvoids', 'resetModeActive', 'resetPenaltyApplied', 'penaltyPoints', 'resetPlanSummary', 'resetFocusItems', 'createdAt', 'updatedAt']) &&
+          isValidDailyPlan(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(dateId) &&
+          isValidDailyPlan(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().dateKey == existing().dateKey &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['tasks', 'completionPercent', 'energyLevel', 'demoSeeded', 'prayers', 'mustDos', 'mustAvoids', 'resetModeActive', 'resetPenaltyApplied', 'penaltyPoints', 'resetPlanSummary', 'resetFocusItems', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(dateId);
+      }
+
+      match /eod_audits/{dateId} {
+        allow get: if isOwner(userId) && isValidId(dateId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(dateId) &&
+          incoming().keys().hasAll(['userId', 'dateKey', 'mood', 'reflection', 'completedCount', 'missedCount', 'completionPercent', 'whatNailed', 'whatSlipped', 'tomorrowTweak', 'demoSeeded', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dateKey', 'mood', 'reflection', 'completedCount', 'missedCount', 'completionPercent', 'whatNailed', 'whatSlipped', 'tomorrowTweak', 'demoSeeded', 'prayersDoneCount', 'prayersTotal', 'mustDosDoneCount', 'mustDosTotal', 'mustAvoidBrokenCount', 'penaltyApplied', 'createdAt', 'updatedAt']) &&
+          isValidEodAudit(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(dateId) &&
+          isValidEodAudit(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().dateKey == existing().dateKey &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['mood', 'reflection', 'completedCount', 'missedCount', 'completionPercent', 'whatNailed', 'whatSlipped', 'tomorrowTweak', 'demoSeeded', 'prayersDoneCount', 'prayersTotal', 'mustDosDoneCount', 'mustDosTotal', 'mustAvoidBrokenCount', 'penaltyApplied', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(dateId);
+      }
+
+      match /advisor_messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(messageId) &&
+          incoming().keys().hasAll(['userId', 'role', 'text', 'verseRef', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'role', 'text', 'verseRef', 'createdAt', 'updatedAt']) &&
+          isValidAdvisorMessage(incoming(), userId);
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /insights/{insightId} {
+        allow get: if isOwner(userId) && isValidId(insightId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(insightId) &&
+          incoming().keys().hasAll(['userId', 'period', 'strengths', 'dropOffPattern', 'nextFocus', 'summary', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'period', 'strengths', 'dropOffPattern', 'nextFocus', 'summary', 'createdAt', 'updatedAt']) &&
+          isValidPatternInsight(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(insightId) &&
+          isValidPatternInsight(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().period == existing().period &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['strengths', 'dropOffPattern', 'nextFocus', 'summary', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(insightId);
+      }
+    }
+  }
+}

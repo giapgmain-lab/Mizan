@@ -1,0 +1,1508 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut
+} from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import {
+  addDoc,
+  collection,
+  doc,
+  getDocs,
+  getFirestore,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  runTransaction,
+  serverTimestamp,
+  updateDoc,
+  where,
+  writeBatch
+} from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import {
+  firebaseConfig,
+  FIRESTORE_DATABASE_ID,
+  RECAPTCHA_SITE_KEY
+} from "./firebase-config.js";
+import {
+  AVOID_SLIP_PENALTY_PCT,
+  MUST_AVOID_RESET_THRESHOLD,
+  MUST_DO_REWARD_PCT,
+  PRAYER_REWARD_PCT,
+  RESET_TRIGGER_EXTRA_PENALTY_PCT,
+  calculateScore,
+  defaultMustAvoids,
+  defaultMustDos,
+  defaultPrayers,
+  ensureChecklist
+} from "./checklist-catalog.js";
+
+const PILLARS = [
+  { id: "MIND", label: "Mind & Reflection", short: "Mind", color: "#4B7A67" },
+  { id: "INTEGRITY", label: "Integrity & Excellence", short: "Integrity", color: "#4A6B82" },
+  { id: "FINANCE", label: "Financial Ethics", short: "Finance", color: "#B58932" },
+  { id: "SPEECH", label: "Speech & Relationships", short: "Speech", color: "#8B6472" },
+  { id: "BALANCE", label: "Balance & Health", short: "Balance", color: "#6C7D4C" }
+];
+
+const MILESTONES = [
+  { percent: 10, title: "First Spark", subtitle: "You started showing up gently.", reward: "First Spark Badge" },
+  { percent: 25, title: "Steady Rhythm", subtitle: "Small wins are becoming automatic.", reward: "Desert Sand Theme" },
+  { percent: 50, title: "Balanced Core", subtitle: "Halfway toward calm daily alignment.", reward: "Calm Slate Theme" },
+  { percent: 75, title: "Resilient Mind", subtitle: "Grace tokens keep momentum intact.", reward: "Golden Olive Theme" },
+  { percent: 100, title: "Elwazn Mastery", subtitle: "Your compass works under real pressure.", reward: "Mastery Emblem" }
+];
+
+const BADGES = [
+  { id: "first_spark", title: "First Anchor", desc: "Complete your first daily prayer or obligation" },
+  { id: "3_day_momentum", title: "3-Day Steadiness", desc: "Keep a 3-day honest accountability streak" },
+  { id: "all_five_prayers", title: "All 5 Prayers", desc: "Complete all 5 mandatory prayers in one day" },
+  { id: "boundary_keeper", title: "Boundary Keeper", desc: "Finish a day with zero Must-Avoid slips" },
+  { id: "honest_auditor", title: "Honest Auditor", desc: "Save an End-of-Day review" },
+  { id: "calm_communicator", title: "Calm Speech", desc: "Honor speech & relationship habits consistently" },
+  { id: "clean_steward", title: "Clean Steward", desc: "Practice fair financial stewardship" },
+  { id: "mizan_balanced", title: "Balanced Core", desc: "Reach 50% Master Journey" }
+];
+
+const THEMES = [
+  { id: "sage", name: "Soft Sage", subtitle: "Calming forest neutral", min: 0, swatch: "#3E6655" },
+  { id: "sand", name: "Desert Sand", subtitle: "Warm grounded linen", min: 25, swatch: "#7D5D42" },
+  { id: "slate", name: "Calm Slate", subtitle: "Clear coastal focus", min: 50, swatch: "#3B596A" },
+  { id: "amber", name: "Golden Olive", subtitle: "Warm sunrise clarity", min: 75, swatch: "#666033" }
+];
+
+const ALLOWED_THEMES = new Set(["sage", "sand", "slate", "amber"]);
+const ALLOWED_ENERGY = new Set(["LOW", "STEADY", "ENERGIZED"]);
+
+const state = {
+  user: null,
+  profile: null,
+  plans: [],
+  audits: [],
+  messages: [],
+  insights: [],
+  period: "WEEKLY",
+  checklistFilter: "ALL",
+  expandedId: null,
+  auditMood: "STEADY",
+  resetLoading: false,
+  unsubscribers: []
+};
+
+const isConfigReady =
+  firebaseConfig.apiKey &&
+  !firebaseConfig.apiKey.startsWith("YOUR_") &&
+  firebaseConfig.appId &&
+  !firebaseConfig.appId.startsWith("YOUR_");
+
+let app = null;
+let auth = null;
+let db = null;
+let webAiModel = null;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+
+function clear(node) {
+  while (node.firstChild) node.removeChild(node.firstChild);
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add("hidden"), 3200);
+}
+
+function setError(id, msg) {
+  const node = document.getElementById(id);
+  if (!msg) {
+    node.textContent = "";
+    node.classList.add("hidden");
+    return;
+  }
+  node.textContent = msg;
+  node.classList.remove("hidden");
+}
+
+function todayKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function daysAgoKey(days) {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function shortDayLabel(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.toLocaleDateString(undefined, { weekday: "short" });
+}
+
+function greetingForNow() {
+  const h = new Date().getHours();
+  if (h >= 4 && h <= 11) return "Good morning";
+  if (h >= 12 && h <= 16) return "Good afternoon";
+  return "Good evening";
+}
+
+function pillarMeta(raw) {
+  const key = String(raw || "MIND").toUpperCase();
+  return PILLARS.find((p) => p.id === key) || PILLARS[0];
+}
+
+function getTodayPlan() {
+  const tk = todayKey();
+  return state.plans.find((p) => p.dateKey === tk) || null;
+}
+
+function getTodayAudit() {
+  const tk = todayKey();
+  return state.audits.find((a) => a.dateKey === tk) || null;
+}
+
+function applyTheme(themeId) {
+  const safe = ALLOWED_THEMES.has(themeId) ? themeId : "sage";
+  document.documentElement.setAttribute("data-theme", safe);
+}
+
+function teardownListeners() {
+  state.unsubscribers.forEach((unsub) => {
+    try {
+      unsub();
+    } catch (_) {
+      // ignore teardown errors
+    }
+  });
+  state.unsubscribers = [];
+}
+
+async function initFirebase() {
+  if (!isConfigReady) {
+    const notice = document.getElementById("config-notice");
+    notice.textContent =
+      "Setup needed: Add your Firebase Web apiKey and appId to web/firebase-config.js (from Firebase Console → Register a Web App in project gen-lang-client-0559334770). Both apps share the same Firestore database automatically.";
+    notice.classList.remove("hidden");
+    document.getElementById("btn-google-signin").disabled = true;
+    return;
+  }
+
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app, FIRESTORE_DATABASE_ID);
+
+  if (RECAPTCHA_SITE_KEY) {
+    try {
+      const { initializeAppCheck, ReCaptchaEnterpriseProvider } = await import(
+        "https://www.gstatic.com/firebasejs/12.1.0/firebase-app-check.js"
+      );
+      const { getAI, getGenerativeModel, GoogleAIBackend } = await import(
+        "https://www.gstatic.com/firebasejs/12.1.0/firebase-ai.js"
+      );
+      initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
+        isTokenAutoRefreshEnabled: true
+      });
+      const ai = getAI(app, { backend: new GoogleAIBackend() });
+      webAiModel = getGenerativeModel(ai, {
+        model: "gemini-3.5-flash-lite",
+        systemInstruction:
+          "You are Elwazn, a calm, clear, practical daily Quranic accountability and lifestyle coach for modern Muslims. Derive all ethical, spiritual, and lifestyle guidance strictly from the direct text and universal principles of the Quran. Never cite Hadith, classical dogma, or invent extra prohibitions (for example, the Quran prohibits taking/charging usury, not paying it in ordinary modern financial systems). Use concrete modern-day examples and short, practical, non-lecturing sentences."
+      });
+    } catch (_) {
+      webAiModel = null;
+    }
+  }
+
+  document.getElementById("settings-db-id").textContent = FIRESTORE_DATABASE_ID;
+  document.getElementById("advisor-ai-note").textContent = webAiModel
+    ? "Live AI Advisor and Reset Plan generation connected and synced with Elwazn mobile."
+    : "Data syncs live with Elwazn mobile. Add RECAPTCHA_SITE_KEY in web/firebase-config.js to enable direct AI Advisor & Reset Plan generation on web.";
+
+  onAuthStateChanged(auth, async (user) => {
+    teardownListeners();
+    state.user = user;
+    if (!user) {
+      document.getElementById("auth-view").classList.remove("hidden");
+      document.getElementById("app-shell").classList.add("hidden");
+      applyTheme("sage");
+      return;
+    }
+    document.getElementById("auth-view").classList.add("hidden");
+    document.getElementById("app-shell").classList.remove("hidden");
+    setError("app-error", "");
+    await ensureProfileAndDemo(user);
+    subscribeAll(user.uid);
+  });
+}
+
+function starterTasks() {
+  return [
+    { id: "t1", title: "Take 3 quiet breaths before unlocking your phone", pillar: "MIND", takeaway: "Mindful stillness resets attention before digital noise begins.", verseRef: "Surah 13:28", done: false, points: 20 },
+    { id: "t2", title: "Complete one small promise you made to yourself", pillar: "INTEGRITY", takeaway: "Kept micro-commitments quietly rebuild self-trust.", verseRef: "Surah 17:34", done: false, points: 20 },
+    { id: "t3", title: "Skip one impulse scroll by switching apps away", pillar: "MIND", takeaway: "Reducing friction around calm beats relying on willpower.", verseRef: "Surah 23:3", done: false, points: 20 },
+    { id: "t4", title: "Pause 2 seconds before replying to a tricky message", pillar: "SPEECH", takeaway: "Brief space turns reaction into thoughtful response.", verseRef: "Surah 41:34", done: false, points: 20 },
+    { id: "t5", title: "Set a calm stopping time for work screens tonight", pillar: "BALANCE", takeaway: "Rest protects tomorrow's clarity and emotional patience.", verseRef: "Surah 78:9", done: false, points: 20 }
+  ];
+}
+
+async function ensureProfileAndDemo(user) {
+  const userRef = doc(db, "users", user.uid);
+  const created = await runTransaction(db, async (tx) => {
+    const snap = await tx.get(userRef);
+    if (!snap.exists()) {
+      const cleanName = (user.displayName || "Friend").trim().slice(0, 80) || "Friend";
+      tx.set(userRef, {
+        userId: user.uid,
+        displayName: cleanName,
+        onboardingCompleted: true,
+        pillars: { mind: 3, integrity: 3, finance: 3, speech: 3, balance: 3 },
+        journeyPercent: 26,
+        currentStreak: 5,
+        graceTokens: 2,
+        selectedThemeId: "sage",
+        unlockedBadges: ["first_spark", "3_day_momentum", "honest_auditor"],
+        demoDataLoaded: true,
+        resetModeActive: false,
+        totalPenalties: 0,
+        lastPenaltyDate: "",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      return true;
+    }
+    return false;
+  });
+  if (created) {
+    await seedDemoHistory(user.uid);
+  }
+  const tk = todayKey();
+  const todayRef = doc(db, "users", user.uid, "daily_plans", tk);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(todayRef);
+    if (!snap.exists()) {
+      tx.set(todayRef, {
+        userId: user.uid,
+        dateKey: tk,
+        tasks: starterTasks(),
+        completionPercent: 0,
+        energyLevel: "STEADY",
+        demoSeeded: false,
+        prayers: defaultPrayers(),
+        mustDos: defaultMustDos(),
+        mustAvoids: defaultMustAvoids(),
+        resetModeActive: false,
+        resetPenaltyApplied: false,
+        penaltyPoints: 0,
+        resetPlanSummary: "",
+        resetFocusItems: [],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+  });
+}
+
+async function seedDemoHistory(uid) {
+  const pattern = [80, 100, 60, 80, 100, 40, 80, 100, 60, 100, 80, 60, 80, 100];
+  const moods = ["STEADY", "ENERGIZED", "LOW", "STEADY", "ENERGIZED", "LOW", "STEADY"];
+  const batch = writeBatch(db);
+  for (let i = 14; i >= 1; i--) {
+    const idx = 14 - i;
+    const dateKey = daysAgoKey(i);
+    const pct = pattern[idx % pattern.length];
+    const doneCount = Math.round(pct / 20);
+    const mood = moods[idx % moods.length];
+    const tasks = starterTasks().map((t, tIdx) => ({
+      ...t,
+      id: `demo_${dateKey}_${tIdx}`,
+      done: (tIdx + idx) % 5 < doneCount
+    }));
+    const pTarget = pct >= 100 ? 5 : pct >= 60 ? 4 : 3;
+    const prayers = defaultPrayers().map((p, pIdx) => ({ ...p, done: pIdx < pTarget }));
+    const mTarget = Math.max(3, Math.min(10, Math.floor(pct / 10)));
+    const mustDos = defaultMustDos().map((m, mIdx) => ({ ...m, done: mIdx < mTarget }));
+    const avoidBroken = pct <= 40 ? 2 : pct <= 60 ? 1 : 0;
+    const mustAvoids = defaultMustAvoids().map((a, aIdx) => ({
+      ...a,
+      done: (aIdx === idx % 12 && avoidBroken >= 1) || (aIdx === (idx + 3) % 12 && avoidBroken >= 2)
+    }));
+    const score = calculateScore(prayers, mustDos, mustAvoids);
+
+    batch.set(doc(db, "users", uid, "daily_plans", dateKey), {
+      userId: uid,
+      dateKey,
+      tasks,
+      completionPercent: score.completionPercent,
+      energyLevel: mood,
+      demoSeeded: true,
+      prayers,
+      mustDos,
+      mustAvoids,
+      resetModeActive: score.needsReset,
+      resetPenaltyApplied: score.needsReset,
+      penaltyPoints: score.penaltyPoints,
+      resetPlanSummary: "",
+      resetFocusItems: [],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(db, "users", uid, "eod_audits", dateKey), {
+      userId: uid,
+      dateKey,
+      mood,
+      reflection: "Synced check-in from demo history.",
+      completedCount: doneCount,
+      missedCount: 5 - doneCount,
+      completionPercent: score.completionPercent,
+      whatNailed: "You protected your daily prayer anchors.",
+      whatSlipped: avoidBroken > 0 ? "A Must-Avoid boundary needed tighter guardrails." : "Minor schedule drift mid-afternoon.",
+      tomorrowTweak: "Prepare tomorrow's key boundary before morning messages.",
+      demoSeeded: true,
+      prayersDoneCount: pTarget,
+      prayersTotal: 5,
+      mustDosDoneCount: mTarget,
+      mustDosTotal: 10,
+      mustAvoidBrokenCount: avoidBroken,
+      penaltyApplied: score.needsReset,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+  }
+  await batch.commit();
+}
+
+function subscribeAll(uid) {
+  const onErr = (err) => setError("app-error", err?.message || "Sync interrupted.");
+
+  state.unsubscribers.push(
+    onSnapshot(doc(db, "users", uid), (snap) => {
+      state.profile = snap.exists() ? snap.data() : null;
+      if (state.profile) applyTheme(state.profile.selectedThemeId);
+      renderAll();
+    }, onErr)
+  );
+
+  state.unsubscribers.push(
+    onSnapshot(
+      query(collection(db, "users", uid, "daily_plans"), orderBy("dateKey", "desc"), limit(35)),
+      (snap) => {
+        state.plans = snap.docs.map((d) => d.data()).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+        renderAll();
+      },
+      onErr
+    )
+  );
+
+  state.unsubscribers.push(
+    onSnapshot(
+      query(collection(db, "users", uid, "eod_audits"), orderBy("dateKey", "desc"), limit(35)),
+      (snap) => {
+        state.audits = snap.docs.map((d) => d.data()).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+        renderAudit();
+      },
+      onErr
+    )
+  );
+
+  state.unsubscribers.push(
+    onSnapshot(
+      query(collection(db, "users", uid, "advisor_messages"), orderBy("createdAt", "asc"), limit(60)),
+      (snap) => {
+        state.messages = snap.docs.map((d) => ({ docId: d.id, ...d.data() }));
+        renderAdvisor();
+      },
+      onErr
+    )
+  );
+
+  state.unsubscribers.push(
+    onSnapshot(collection(db, "users", uid, "insights"), (snap) => {
+      state.insights = snap.docs.map((d) => d.data());
+      renderProgress();
+    }, onErr)
+  );
+}
+
+function renderAll() {
+  renderToday();
+  renderAudit();
+  renderProgress();
+  renderRewards();
+  renderAdvisor();
+  const toggle = document.getElementById("toggle-demo");
+  if (state.profile) toggle.checked = Boolean(state.profile.demoDataLoaded);
+}
+
+function makeSectionHeader(title, subtitle, badgeText, isWarning = false) {
+  const head = el("div", "section-head");
+  const left = el("div");
+  left.appendChild(el("h3", isWarning ? "section-title-warn" : "", title));
+  left.appendChild(el("p", "section-sub", subtitle));
+  const pill = el("span", `badge-pill${isWarning ? " warning" : ""}`, badgeText);
+  head.append(left, pill);
+  return head;
+}
+
+function renderToday() {
+  const profile = state.profile;
+  const rawPlan = getTodayPlan();
+  const plan = rawPlan ? ensureChecklist(rawPlan) : null;
+  const prayers = plan ? plan.prayers : [];
+  const mustDos = plan ? plan.mustDos : [];
+  const mustAvoids = plan ? plan.mustAvoids : [];
+  const tasks = plan ? plan.tasks : [];
+  const brokenAvoids = mustAvoids.filter((a) => Boolean(a.done));
+  const score = calculateScore(prayers, mustDos, mustAvoids);
+
+  const name = (profile?.displayName || state.user?.displayName || "Friend").split(" ")[0];
+  document.getElementById("greeting-label").textContent = greetingForNow();
+  document.getElementById("greeting-name").textContent = `Salam, ${name}`;
+  document.getElementById("streak-pill").textContent = `${profile?.currentStreak ?? 0}-day streak`;
+  document.getElementById("grace-pill").textContent = `${profile?.graceTokens ?? 2} Grace`;
+
+  const resetActive = Boolean(plan && (plan.resetModeActive || score.needsReset || profile?.resetModeActive));
+  document.getElementById("reset-badge-pill").classList.toggle("hidden", !resetActive);
+
+  const totalPenalties = Number(profile?.totalPenalties ?? 0);
+  const penPill = document.getElementById("penalties-pill");
+  penPill.classList.toggle("hidden", totalPenalties <= 0);
+  penPill.textContent = `${totalPenalties} Resets`;
+
+  const pct = Math.max(0, Math.min(100, Number(profile?.journeyPercent ?? 0)));
+  document.getElementById("journey-label").textContent = `${pct}% to Mastery`;
+  document.getElementById("journey-fill").style.width = `${Math.max(2, pct)}%`;
+
+  const circumference = 314.16;
+  const arc = document.getElementById("today-ring-arc");
+  arc.style.strokeDashoffset = String(circumference * (1 - score.completionPercent / 100));
+  arc.classList.toggle("warning", score.needsReset);
+  document.getElementById("today-ring-pct").textContent = `${score.completionPercent}%`;
+  document.getElementById("today-ring-pct").style.color = score.needsReset ? "var(--error)" : "var(--primary)";
+  document.getElementById("today-ring-count").textContent =
+    score.penaltyPoints > 0 ? `-${score.penaltyPoints}% pen.` : "Today";
+
+  document.getElementById("today-pace-subtitle").textContent =
+    `Prayers ${score.prayersDone}/${score.prayersTotal} • Must-Do ${score.mustDosDone}/${score.mustDosTotal}`;
+  const boundaryNode = document.getElementById("today-boundary-status");
+  boundaryNode.textContent =
+    score.avoidBrokenCount === 0
+      ? `Boundaries clear: ${score.avoidTotal}/${score.avoidTotal} protected`
+      : `Must-Avoid slips: ${score.avoidBrokenCount} (reset at ${MUST_AVOID_RESET_THRESHOLD})`;
+  boundaryNode.style.color = score.avoidBrokenCount > 0 ? "var(--error)" : "var(--primary)";
+
+  const energy = ALLOWED_ENERGY.has(plan?.energyLevel) ? plan.energyLevel : "STEADY";
+  document.querySelectorAll("#tab-today .chip[data-energy]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.energy === energy);
+  });
+
+  // Reset Plan Banner
+  const resetBanner = document.getElementById("reset-plan-banner");
+  resetBanner.classList.toggle("hidden", !resetActive);
+  if (resetActive && plan) {
+    document.getElementById("reset-banner-sub").textContent =
+      `Accountability setback applied (-${score.penaltyPoints}% today). Focus on stopping the triggers below.`;
+    const chipRow = document.getElementById("reset-broken-chips");
+    clear(chipRow);
+    brokenAvoids.forEach((a) => chipRow.appendChild(el("span", "reset-chip", a.title)));
+
+    const planBox = document.getElementById("reset-plan-box");
+    const hasSummary = Boolean(plan.resetPlanSummary);
+    planBox.classList.toggle("hidden", !hasSummary);
+    if (hasSummary) {
+      document.getElementById("reset-plan-summary").textContent = plan.resetPlanSummary;
+      const focusList = document.getElementById("reset-focus-list");
+      clear(focusList);
+      plan.resetFocusItems.forEach((step) => focusList.appendChild(el("li", "", step)));
+    }
+
+    const buildBtn = document.getElementById("btn-build-reset");
+    buildBtn.disabled = state.resetLoading;
+    buildBtn.textContent = state.resetLoading
+      ? "Building Reset Plan..."
+      : hasSummary
+      ? "Refresh Reset Plan"
+      : "Build Reset Plan";
+
+    document
+      .getElementById("btn-exit-reset")
+      .classList.toggle("hidden", brokenAvoids.length >= MUST_AVOID_RESET_THRESHOLD);
+  }
+
+  document.querySelectorAll("#checklist-filters .chip").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.filter === state.checklistFilter);
+  });
+
+  const sections = document.getElementById("today-checklist-sections");
+  clear(sections);
+  if (!plan) {
+    sections.appendChild(el("p", "muted", "Preparing your daily Quranic checklist..."));
+    return;
+  }
+
+  // 1. Mandatory Prayers
+  if (state.checklistFilter === "ALL" || state.checklistFilter === "PRAYERS") {
+    sections.appendChild(
+      makeSectionHeader("Mandatory Prayers", `${score.prayersDone}/${score.prayersTotal} prayed`, `+${PRAYER_REWARD_PCT}% each`)
+    );
+    const pCard = el("div", `prayer-card${score.prayersDone === score.prayersTotal && score.prayersTotal > 0 ? " complete" : ""}`);
+    prayers.forEach((p) => {
+      const wrap = el("div", "prayer-row");
+      const row = el("div", "task-row");
+      const checkBtn = el("button", `task-check${p.done ? " checked" : ""}`, p.done ? "✓" : "");
+      checkBtn.type = "button";
+      checkBtn.setAttribute("aria-label", p.done ? `${p.name} completed` : `Mark ${p.name} prayed`);
+      checkBtn.addEventListener("click", () => togglePrayer(plan, p.id));
+
+      const main = el("div", "task-main");
+      main.addEventListener("click", () => {
+        state.expandedId = state.expandedId === p.id ? null : p.id;
+        renderToday();
+      });
+      main.appendChild(el("p", "task-title", p.name));
+      main.appendChild(el("span", "section-sub", p.windowLabel));
+
+      const tag = el("span", `status-tag${p.done ? "" : " pending"}`, p.done ? "Prayed" : `+${PRAYER_REWARD_PCT}%`);
+      row.append(checkBtn, main, tag);
+      wrap.appendChild(row);
+
+      if (state.expandedId === p.id) {
+        const detail = el("div", "task-detail");
+        if (p.modernTip) detail.appendChild(el("p", "", p.modernTip));
+        if (p.verseRef) detail.appendChild(el("span", "verse-pill", p.verseRef));
+        wrap.appendChild(detail);
+      }
+      pCard.appendChild(wrap);
+    });
+    sections.appendChild(pCard);
+  }
+
+  // 2. Must-Avoid Checklist
+  if (state.checklistFilter === "ALL" || state.checklistFilter === "MUST_AVOID") {
+    sections.appendChild(
+      makeSectionHeader(
+        "Did I break any Must-Avoid?",
+        score.avoidBrokenCount === 0
+          ? "Tap only if you crossed a boundary today"
+          : `${score.avoidBrokenCount} crossed • ${MUST_AVOID_RESET_THRESHOLD}+ triggers Reset Plan`,
+        `-${AVOID_SLIP_PENALTY_PCT}% slip`,
+        true
+      )
+    );
+    mustAvoids.forEach((item) => {
+      const broken = Boolean(item.done);
+      const card = el("div", `avoid-card${broken ? " broken" : ""}`);
+      const row = el("div", "task-row");
+      row.style.alignItems = "flex-start";
+
+      const checkBtn = el("button", `avoid-check${broken ? " broken" : ""}`, broken ? "!" : "○");
+      checkBtn.type = "button";
+      checkBtn.setAttribute("aria-label", broken ? `Clear slip: ${item.title}` : `Mark crossed: ${item.title}`);
+      checkBtn.addEventListener("click", () => toggleMustAvoid(plan, item.id));
+
+      const main = el("div", "task-main");
+      main.addEventListener("click", () => {
+        state.expandedId = state.expandedId === item.id ? null : item.id;
+        renderToday();
+      });
+
+      const titleRow = el("div", "row-between");
+      titleRow.style.gap = "8px";
+      titleRow.appendChild(el("p", "task-title", item.title));
+      titleRow.appendChild(el("span", `status-tag${broken ? " slip" : ""}`, broken ? `Slip -${AVOID_SLIP_PENALTY_PCT}%` : "Clear"));
+      main.appendChild(titleRow);
+      if (item.modernExample) main.appendChild(el("p", "avoid-example", item.modernExample));
+
+      row.append(checkBtn, main);
+      card.appendChild(row);
+
+      if (state.expandedId === item.id || broken) {
+        const detail = el("div", "task-detail");
+        if (item.resetTip) detail.appendChild(el("div", "reset-tip-box", `Reset step: ${item.resetTip}`));
+        if (item.verseRef) detail.appendChild(el("span", "verse-pill", item.verseRef));
+        card.appendChild(detail);
+      }
+      sections.appendChild(card);
+    });
+  }
+
+  // 3. Must-Do Checklist
+  if (state.checklistFilter === "ALL" || state.checklistFilter === "MUST_DO") {
+    sections.appendChild(
+      makeSectionHeader("Daily Must-Do Checklist", `${score.mustDosDone}/${score.mustDosTotal} fulfilled`, `+${MUST_DO_REWARD_PCT}% each`)
+    );
+    mustDos.forEach((item) => {
+      const meta = pillarMeta(item.pillar);
+      const card = el("div", `task-card${item.done ? " done" : ""}`);
+      const row = el("div", "task-row");
+      const checkBtn = el("button", `task-check${item.done ? " checked" : ""}`, item.done ? "✓" : "");
+      checkBtn.type = "button";
+      checkBtn.setAttribute("aria-label", item.done ? "Mark undone" : "Mark fulfilled");
+      checkBtn.addEventListener("click", () => toggleMustDo(plan, item.id));
+
+      const main = el("div", "task-main");
+      main.addEventListener("click", () => {
+        state.expandedId = state.expandedId === item.id ? null : item.id;
+        renderToday();
+      });
+      main.appendChild(el("p", "task-title", item.title));
+      const tag = el("span", "pillar-tag", meta.short);
+      tag.style.color = meta.color;
+      main.appendChild(tag);
+
+      row.append(checkBtn, main, el("span", `status-tag${item.done ? "" : " pending"}`, item.done ? "Done" : `+${MUST_DO_REWARD_PCT}%`));
+      card.appendChild(row);
+
+      if (state.expandedId === item.id) {
+        const detail = el("div", "task-detail");
+        if (item.modernExample) detail.appendChild(el("p", "", item.modernExample));
+        if (item.verseRef) detail.appendChild(el("span", "verse-pill", item.verseRef));
+        card.appendChild(detail);
+      }
+      sections.appendChild(card);
+    });
+  }
+
+  // 4. Focus / Recovery Actions
+  if (state.checklistFilter === "ALL" && tasks.length > 0) {
+    sections.appendChild(
+      makeSectionHeader(
+        resetActive ? "Recovery Focus Actions" : "Today's Focus Actions",
+        `${tasks.filter((t) => t.done).length}/${tasks.length} done`,
+        "+2% each"
+      )
+    );
+    tasks.forEach((task) => {
+      const meta = pillarMeta(task.pillar);
+      const card = el("div", `task-card${task.done ? " done" : ""}`);
+      const row = el("div", "task-row");
+      const checkBtn = el("button", `task-check${task.done ? " checked" : ""}`, task.done ? "✓" : "");
+      checkBtn.type = "button";
+      checkBtn.addEventListener("click", () => toggleTask(plan, task.id));
+
+      const main = el("div", "task-main");
+      main.addEventListener("click", () => {
+        state.expandedId = state.expandedId === task.id ? null : task.id;
+        renderToday();
+      });
+      main.appendChild(el("p", "task-title", task.title));
+      const tag = el("span", "pillar-tag", meta.short);
+      tag.style.color = meta.color;
+      main.appendChild(tag);
+
+      row.append(checkBtn, main);
+      card.appendChild(row);
+
+      if (state.expandedId === task.id) {
+        const detail = el("div", "task-detail");
+        if (task.takeaway) detail.appendChild(el("p", "", task.takeaway));
+        if (task.verseRef) detail.appendChild(el("span", "verse-pill", task.verseRef));
+        card.appendChild(detail);
+      }
+      sections.appendChild(card);
+    });
+  }
+}
+
+async function persistChecklistUpdate(plan, prayers, mustDos, mustAvoids, journeyDelta, newBadges = []) {
+  if (!state.user || !plan) return null;
+  const uid = state.user.uid;
+  const planRef = doc(db, "users", uid, "daily_plans", plan.dateKey);
+  const profileRef = doc(db, "users", uid);
+  const score = calculateScore(prayers, mustDos, mustAvoids);
+
+  return runTransaction(db, async (tx) => {
+    const planSnap = await tx.get(planRef);
+    const profileSnap = await tx.get(profileRef);
+    const existingResetApplied = planSnap.exists() ? Boolean(planSnap.data().resetPenaltyApplied) : false;
+    const existingPlanResetMode = planSnap.exists() ? Boolean(planSnap.data().resetModeActive) : false;
+    const resetTriggeredNow = score.needsReset && !existingResetApplied;
+    const nextResetApplied = existingResetApplied || resetTriggeredNow;
+    const nextPlanResetMode = score.needsReset || existingPlanResetMode;
+
+    const currentPct = profileSnap.exists() ? Number(profileSnap.data().journeyPercent || 0) : 0;
+    const extraPenalty = resetTriggeredNow ? RESET_TRIGGER_EXTRA_PENALTY_PCT : 0;
+    const nextPct = Math.max(0, Math.min(100, currentPct + journeyDelta - extraPenalty));
+    const currentStreak = profileSnap.exists() ? Number(profileSnap.data().currentStreak || 0) : 0;
+    const nextStreak = resetTriggeredNow ? 0 : currentStreak;
+    const totalPenalties = profileSnap.exists() ? Number(profileSnap.data().totalPenalties || 0) : 0;
+    const nextPenalties = resetTriggeredNow ? Math.min(10000, totalPenalties + 1) : totalPenalties;
+
+    const badges = new Set(profileSnap.exists() && Array.isArray(profileSnap.data().unlockedBadges) ? profileSnap.data().unlockedBadges : []);
+    newBadges.forEach((b) => badges.add(b));
+    if (nextPct >= 10) badges.add("first_spark");
+    if (nextPct >= 50) badges.add("mizan_balanced");
+    if (score.prayersTotal > 0 && score.prayersDone === score.prayersTotal) badges.add("all_five_prayers");
+
+    if (planSnap.exists()) {
+      tx.update(planRef, {
+        prayers,
+        mustDos,
+        mustAvoids,
+        completionPercent: score.completionPercent,
+        penaltyPoints: score.penaltyPoints,
+        resetModeActive: nextPlanResetMode,
+        resetPenaltyApplied: nextResetApplied,
+        demoSeeded: false,
+        updatedAt: serverTimestamp()
+      });
+    } else {
+      tx.set(planRef, {
+        userId: uid,
+        dateKey: plan.dateKey,
+        tasks: starterTasks(),
+        prayers,
+        mustDos,
+        mustAvoids,
+        completionPercent: score.completionPercent,
+        energyLevel: "STEADY",
+        penaltyPoints: score.penaltyPoints,
+        resetModeActive: nextPlanResetMode,
+        resetPenaltyApplied: nextResetApplied,
+        resetPlanSummary: "",
+        resetFocusItems: [],
+        demoSeeded: false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    if (profileSnap.exists()) {
+      const updates = {
+        journeyPercent: nextPct,
+        currentStreak: nextStreak,
+        unlockedBadges: Array.from(badges).slice(0, 30),
+        updatedAt: serverTimestamp()
+      };
+      if (resetTriggeredNow) {
+        updates.resetModeActive = true;
+        updates.totalPenalties = nextPenalties;
+        updates.lastPenaltyDate = plan.dateKey;
+      }
+      tx.update(profileRef, updates);
+    }
+
+    return { resetTriggeredNow };
+  });
+}
+
+async function togglePrayer(plan, prayerId) {
+  const target = plan.prayers.find((p) => p.id === prayerId);
+  if (!target) return;
+  const nextDone = !target.done;
+  const updated = plan.prayers.map((p) => (p.id === prayerId ? { ...p, done: nextDone } : p));
+  const delta = nextDone ? PRAYER_REWARD_PCT : -PRAYER_REWARD_PCT;
+  const badges = nextDone ? ["first_spark"] : [];
+  if (nextDone && updated.every((p) => p.done)) badges.push("all_five_prayers");
+  try {
+    await persistChecklistUpdate(plan, updated, plan.mustDos, plan.mustAvoids, delta, badges);
+    if (nextDone) showToast(`${target.name} logged. +${PRAYER_REWARD_PCT}% Journey.`);
+  } catch (err) {
+    setError("app-error", err?.message || "Could not update prayer.");
+  }
+}
+
+async function toggleMustDo(plan, itemId) {
+  const target = plan.mustDos.find((m) => m.id === itemId);
+  if (!target) return;
+  const nextDone = !target.done;
+  const updated = plan.mustDos.map((m) => (m.id === itemId ? { ...m, done: nextDone } : m));
+  const delta = nextDone ? MUST_DO_REWARD_PCT : -MUST_DO_REWARD_PCT;
+  const badges = nextDone ? ["first_spark"] : [];
+  if (nextDone && target.pillar === "SPEECH") badges.push("calm_communicator");
+  if (nextDone && target.pillar === "FINANCE") badges.push("clean_steward");
+  try {
+    await persistChecklistUpdate(plan, plan.prayers, updated, plan.mustAvoids, delta, badges);
+    if (nextDone) showToast(`Must-Do logged. +${MUST_DO_REWARD_PCT}% Journey.`);
+  } catch (err) {
+    setError("app-error", err?.message || "Could not update obligation.");
+  }
+}
+
+async function toggleMustAvoid(plan, itemId) {
+  const target = plan.mustAvoids.find((a) => a.id === itemId);
+  if (!target) return;
+  const nextBroken = !target.done;
+  const updated = plan.mustAvoids.map((a) => (a.id === itemId ? { ...a, done: nextBroken } : a));
+  const delta = nextBroken ? -AVOID_SLIP_PENALTY_PCT : AVOID_SLIP_PENALTY_PCT;
+  try {
+    const res = await persistChecklistUpdate(plan, plan.prayers, plan.mustDos, updated, delta);
+    if (res?.resetTriggeredNow) {
+      showToast(`3+ Must-Avoids crossed: -${RESET_TRIGGER_EXTRA_PENALTY_PCT}% setback, streak reset & Reset Plan active.`);
+    } else if (nextBroken) {
+      showToast(`Must-Avoid slip logged (-${AVOID_SLIP_PENALTY_PCT}% Journey).`);
+    } else {
+      showToast(`Entry removed (+${AVOID_SLIP_PENALTY_PCT}% restored).`);
+    }
+  } catch (err) {
+    setError("app-error", err?.message || "Could not update boundary check.");
+  }
+}
+
+async function buildResetPlan() {
+  const raw = getTodayPlan();
+  if (!state.user || !raw) return;
+  const plan = ensureChecklist(raw);
+  const broken = plan.mustAvoids.filter((a) => a.done);
+  const missedPrayers = plan.prayers.filter((p) => !p.done);
+  if (!webAiModel) {
+    showToast("Add RECAPTCHA_SITE_KEY in web/firebase-config.js for AI Reset Plans on web, or generate on Elwazn mobile.");
+    return;
+  }
+  state.resetLoading = true;
+  renderToday();
+  try {
+    const prompt = `Respond as strict JSON with keys "summary" (string, 2 short sentences citing a Quran verse like Surah 11:114 or 39:53) and "focusSteps" (array of 4 short practical modern-day guardrail strings). Broken Must-Avoid boundaries: ${broken.map((b) => b.title).join("; ") || "multiple boundaries"}. Missed prayers: ${missedPrayers.map((p) => p.name).join(", ") || "none"}. Strictly Quran-only, zero Hadith, modern examples.`;
+    const result = await webAiModel.generateContent(prompt);
+    const rawText = (result.response.text() || "").replace(/```json|```/g, "").trim();
+    const parsed = JSON.parse(rawText);
+    const summary = String(parsed.summary || "").slice(0, 1100);
+    const focusSteps = Array.isArray(parsed.focusSteps) ? parsed.focusSteps.map((s) => String(s).slice(0, 220)).slice(0, 5) : [];
+    const uid = state.user.uid;
+    await runTransaction(db, async (tx) => {
+      tx.update(doc(db, "users", uid, "daily_plans", plan.dateKey), {
+        resetPlanSummary: summary,
+        resetFocusItems: focusSteps,
+        resetModeActive: true,
+        demoSeeded: false,
+        updatedAt: serverTimestamp()
+      });
+      tx.update(doc(db, "users", uid), {
+        resetModeActive: true,
+        updatedAt: serverTimestamp()
+      });
+    });
+    showToast("Reset Plan ready and synced with mobile.");
+  } catch (err) {
+    setError("app-error", err?.message || "Could not build Reset Plan.");
+  } finally {
+    state.resetLoading = false;
+    renderToday();
+  }
+}
+
+async function exitResetMode() {
+  const plan = getTodayPlan();
+  if (!state.user || !plan) return;
+  const uid = state.user.uid;
+  try {
+    await runTransaction(db, async (tx) => {
+      tx.update(doc(db, "users", uid, "daily_plans", plan.dateKey), {
+        resetModeActive: false,
+        updatedAt: serverTimestamp()
+      });
+      tx.update(doc(db, "users", uid), {
+        resetModeActive: false,
+        updatedAt: serverTimestamp()
+      });
+    });
+    showToast("Reset Mode cleared.");
+  } catch (err) {
+    setError("app-error", err?.message || "Could not exit Reset Mode.");
+  }
+}
+
+async function toggleTask(plan, taskId) {
+  if (!state.user || !plan) return;
+  const uid = state.user.uid;
+  const target = plan.tasks.find((t) => t.id === taskId);
+  if (!target) return;
+  const nextDone = !target.done;
+  const updatedTasks = plan.tasks.map((t) => (t.id === taskId ? { ...t, done: nextDone } : t));
+  const energy = ALLOWED_ENERGY.has(plan.energyLevel) ? plan.energyLevel : "STEADY";
+
+  try {
+    await runTransaction(db, async (tx) => {
+      const planRef = doc(db, "users", uid, "daily_plans", plan.dateKey);
+      const profileRef = doc(db, "users", uid);
+      const profileSnap = await tx.get(profileRef);
+      tx.update(planRef, {
+        tasks: updatedTasks,
+        energyLevel: energy,
+        demoSeeded: false,
+        updatedAt: serverTimestamp()
+      });
+      if (profileSnap.exists()) {
+        const currentPct = Number(profileSnap.data().journeyPercent || 0);
+        const nextPct = Math.max(0, Math.min(100, currentPct + (nextDone ? 2 : -2)));
+        const badges = new Set(Array.isArray(profileSnap.data().unlockedBadges) ? profileSnap.data().unlockedBadges : []);
+        if (nextDone) badges.add("first_spark");
+        if (nextPct >= 50) badges.add("mizan_balanced");
+        tx.update(profileRef, {
+          journeyPercent: nextPct,
+          unlockedBadges: Array.from(badges).slice(0, 30),
+          updatedAt: serverTimestamp()
+        });
+      }
+    });
+    if (nextDone) showToast("Focus action complete. +2% Master Journey.");
+  } catch (err) {
+    setError("app-error", err?.message || "Could not update task.");
+  }
+}
+
+async function setTodayEnergy(energy) {
+  const plan = getTodayPlan();
+  if (!state.user || !plan || !ALLOWED_ENERGY.has(energy)) return;
+  try {
+    await updateDoc(doc(db, "users", state.user.uid, "daily_plans", plan.dateKey), {
+      energyLevel: energy,
+      updatedAt: serverTimestamp()
+    });
+    showToast(`Energy set to ${energy.charAt(0) + energy.slice(1).toLowerCase()}.`);
+  } catch (err) {
+    setError("app-error", err?.message || "Could not update energy level.");
+  }
+}
+
+function renderAudit() {
+  const raw = getTodayPlan();
+  const plan = raw ? ensureChecklist(raw) : null;
+  const audit = getTodayAudit();
+  const prayers = plan ? plan.prayers : [];
+  const mustDos = plan ? plan.mustDos : [];
+  const mustAvoids = plan ? plan.mustAvoids : [];
+  const brokenAvoids = mustAvoids.filter((a) => a.done);
+  const prayersDone = prayers.filter((p) => p.done).length;
+  const mustDosDone = mustDos.filter((m) => m.done).length;
+  const penaltyApplied = Boolean(plan?.resetPenaltyApplied) || brokenAvoids.length >= MUST_AVOID_RESET_THRESHOLD;
+
+  document.getElementById("audit-kpi-prayers").textContent = `${prayersDone}/${prayers.length || 5}`;
+  document.getElementById("audit-kpi-prayers-card").classList.toggle("warning", prayers.length > 0 && prayersDone < prayers.length);
+  document.getElementById("audit-kpi-mustdo").textContent = `${mustDosDone}/${mustDos.length || 10}`;
+  document.getElementById("audit-kpi-slips").textContent = `${brokenAvoids.length}/${mustAvoids.length || 12}`;
+  document.getElementById("audit-kpi-slips-card").classList.toggle("warning", brokenAvoids.length > 0);
+
+  const slipsBox = document.getElementById("audit-slips-box");
+  slipsBox.classList.toggle("hidden", brokenAvoids.length === 0);
+  if (brokenAvoids.length > 0) {
+    document.getElementById("audit-slips-title").textContent = penaltyApplied
+      ? `Reset Penalty Triggered (${brokenAvoids.length} Must-Avoid slips)`
+      : "Must-Avoid Slips Logged Today";
+    const list = document.getElementById("audit-slips-list");
+    clear(list);
+    brokenAvoids.forEach((b) => list.appendChild(el("li", "", b.title)));
+  }
+
+  const tasks = plan ? plan.tasks : [];
+  const doneCount = tasks.filter((t) => Boolean(t.done)).length;
+  const leftCount = tasks.length - doneCount;
+  document.getElementById("audit-snapshot-count").textContent = `${doneCount} done • ${leftCount} left`;
+  const snap = document.getElementById("audit-task-snapshot");
+  clear(snap);
+  tasks.forEach((t) => {
+    const row = el("div", "snapshot-row");
+    row.appendChild(el("span", t.done ? "accent-text" : "muted", t.done ? "●" : "○"));
+    row.appendChild(el("span", t.done ? "" : "muted", t.title));
+    snap.appendChild(row);
+  });
+
+  if (audit) {
+    state.auditMood = ALLOWED_ENERGY.has(audit.mood) ? audit.mood : "STEADY";
+    document.getElementById("audit-reflection").value = audit.reflection || "";
+    document.getElementById("audit-nailed").textContent = audit.whatNailed || "";
+    document.getElementById("audit-slipped").textContent = audit.whatSlipped || "";
+    document.getElementById("audit-tweak").textContent = audit.tomorrowTweak || "";
+    document.getElementById("audit-breakdown").classList.remove("hidden");
+    document.getElementById("btn-save-audit").textContent = "Update Today's Audit";
+  } else {
+    document.getElementById("audit-breakdown").classList.add("hidden");
+    document.getElementById("btn-save-audit").textContent = penaltyApplied
+      ? "Save Audit (Reset Logged)"
+      : "Save Audit (+4% Journey)";
+  }
+
+  document.querySelectorAll("#audit-mood-chips .chip").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.mood === state.auditMood);
+  });
+}
+
+async function saveAudit() {
+  if (!state.user) return;
+  const uid = state.user.uid;
+  const tk = todayKey();
+  const raw = getTodayPlan();
+  const plan = raw ? ensureChecklist(raw) : null;
+  const existing = getTodayAudit();
+  const prayers = plan ? plan.prayers : [];
+  const mustDos = plan ? plan.mustDos : [];
+  const mustAvoids = plan ? plan.mustAvoids : [];
+  const score = calculateScore(prayers, mustDos, mustAvoids);
+  const penaltyApplied = Boolean(plan?.resetPenaltyApplied) || score.needsReset;
+  const tasks = plan ? plan.tasks : [];
+  const completedCount = tasks.filter((t) => Boolean(t.done)).length;
+  const missedCount = Math.max(0, tasks.length - completedCount);
+  const reflection = document.getElementById("audit-reflection").value.trim().slice(0, 500);
+  const mood = ALLOWED_ENERGY.has(state.auditMood) ? state.auditMood : "STEADY";
+
+  const nailed = existing?.whatNailed || `Prayers: ${score.prayersDone}/${score.prayersTotal}, Must-Do: ${score.mustDosDone}/${score.mustDosTotal}.`;
+  const slipped = existing?.whatSlipped || (score.avoidBrokenCount > 0 ? `${score.avoidBrokenCount} Must-Avoid boundary slip(s) logged.` : "Zero Must-Avoid slips today.");
+  const tweak = existing?.tomorrowTweak || "Protect Fajr and pick one concrete guardrail for your hardest trigger.";
+
+  try {
+    const auditRef = doc(db, "users", uid, "eod_audits", tk);
+    const profileRef = doc(db, "users", uid);
+    await runTransaction(db, async (tx) => {
+      const aSnap = await tx.get(auditRef);
+      const pSnap = await tx.get(profileRef);
+      const payload = {
+        mood,
+        reflection,
+        completedCount,
+        missedCount,
+        completionPercent: score.completionPercent,
+        whatNailed: nailed,
+        whatSlipped: slipped,
+        tomorrowTweak: tweak,
+        demoSeeded: false,
+        prayersDoneCount: score.prayersDone,
+        prayersTotal: score.prayersTotal || 5,
+        mustDosDoneCount: score.mustDosDone,
+        mustDosTotal: score.mustDosTotal || 10,
+        mustAvoidBrokenCount: score.avoidBrokenCount,
+        penaltyApplied,
+        updatedAt: serverTimestamp()
+      };
+      if (aSnap.exists()) {
+        tx.update(auditRef, payload);
+      } else {
+        tx.set(auditRef, { userId: uid, dateKey: tk, ...payload, createdAt: serverTimestamp() });
+        if (pSnap.exists()) {
+          const currentPct = Number(pSnap.data().journeyPercent || 0);
+          const currentStreak = Number(pSnap.data().currentStreak || 0);
+          const badges = new Set(Array.isArray(pSnap.data().unlockedBadges) ? pSnap.data().unlockedBadges : []);
+          badges.add("honest_auditor");
+          if (score.avoidBrokenCount === 0 && plan) badges.add("boundary_keeper");
+          if (score.prayersDone === score.prayersTotal && score.prayersTotal > 0) badges.add("all_five_prayers");
+          tx.update(profileRef, {
+            journeyPercent: Math.min(100, currentPct + (penaltyApplied ? 0 : 4)),
+            currentStreak: penaltyApplied ? currentStreak : Math.min(10000, currentStreak + 1),
+            unlockedBadges: Array.from(badges).slice(0, 30),
+            updatedAt: serverTimestamp()
+          });
+        }
+      }
+    });
+    showToast(existing ? "Today's audit updated and synced." : penaltyApplied ? "Audit saved. Focus on your Reset Plan." : "Audit saved. +4% Master Journey.");
+  } catch (err) {
+    setError("app-error", err?.message || "Could not save audit.");
+  }
+}
+
+function renderProgress() {
+  const isMonthly = state.period === "MONTHLY";
+  document.getElementById("btn-period-weekly").classList.toggle("active", !isMonthly);
+  document.getElementById("btn-period-monthly").classList.toggle("active", isMonthly);
+  document.getElementById("chart-title").textContent = isMonthly
+    ? "Daily Completion (30-Day Window)"
+    : "Daily Completion (Last 7 Days)";
+
+  const windowPlans = isMonthly ? state.plans.slice(-30) : state.plans.slice(-7);
+  const avg = windowPlans.length
+    ? Math.round(windowPlans.reduce((s, p) => s + Number(p.completionPercent || 0), 0) / windowPlans.length)
+    : 0;
+  const best = windowPlans.length
+    ? Math.max(...windowPlans.map((p) => Number(p.completionPercent || 0)))
+    : 0;
+
+  const withPrayers = windowPlans.filter((p) => Array.isArray(p.prayers) && p.prayers.length > 0);
+  const avgPrayers = withPrayers.length
+    ? `${(withPrayers.reduce((s, p) => s + p.prayers.filter((x) => x.done).length, 0) / withPrayers.length).toFixed(1)}/5`
+    : "—";
+  const cleanDays = windowPlans.filter((p) => Array.isArray(p.mustAvoids) && p.mustAvoids.length > 0 && p.mustAvoids.every((x) => !x.done)).length;
+  const totalSlips = windowPlans.reduce((s, p) => s + (Array.isArray(p.mustAvoids) ? p.mustAvoids.filter((x) => x.done).length : 0), 0);
+
+  document.getElementById("kpi-avg").textContent = `${avg}%`;
+  document.getElementById("kpi-days").textContent = String(windowPlans.length);
+  document.getElementById("kpi-best").textContent = `${best}%`;
+  document.getElementById("kpi-avg-prayers").textContent = avgPrayers;
+  document.getElementById("kpi-clean-days").textContent = String(cleanDays);
+  document.getElementById("kpi-total-slips").textContent = String(totalSlips);
+  document.getElementById("kpi-slips-card").classList.toggle("warning", totalSlips > 0);
+
+  drawTrendChart(windowPlans, isMonthly);
+
+  const bars = document.getElementById("pillar-bars");
+  clear(bars);
+  const allItems = windowPlans.flatMap((p) => [
+    ...(Array.isArray(p.tasks) ? p.tasks : []),
+    ...(Array.isArray(p.mustDos) ? p.mustDos : [])
+  ]);
+  PILLARS.forEach((pillar) => {
+    const matches = allItems.filter((t) => String(t.pillar || "").toUpperCase() === pillar.id);
+    const pct = matches.length ? Math.round((matches.filter((t) => t.done).length * 100) / matches.length) : 0;
+    const row = el("div", "pillar-bar-row");
+    const meta = el("div", "pillar-bar-meta");
+    meta.appendChild(el("span", "", pillar.label));
+    const val = el("strong", "", `${pct}%`);
+    val.style.color = pillar.color;
+    meta.appendChild(val);
+    const track = el("div", "bar-track");
+    const fill = el("div", "bar-fill");
+    fill.style.width = `${Math.max(2, pct)}%`;
+    fill.style.background = pillar.color;
+    track.appendChild(fill);
+    row.append(meta, track);
+    bars.appendChild(row);
+  });
+
+  const insight = state.insights.find((i) => String(i.period || "").toUpperCase() === state.period);
+  const box = document.getElementById("insight-content");
+  clear(box);
+  if (!insight) {
+    box.appendChild(el("p", "muted", "Insights generated in Elwazn mobile appear here automatically."));
+  } else {
+    box.appendChild(el("p", "muted-dark", insight.summary));
+    if (insight.strengths) box.appendChild(el("p", "small-label muted", `Strengths: ${insight.strengths}`));
+    if (insight.dropOffPattern) box.appendChild(el("p", "small-label muted", `Drop-off pattern: ${insight.dropOffPattern}`));
+    if (insight.nextFocus) box.appendChild(el("p", "small-label accent-text", `Next focus: ${insight.nextFocus}`));
+  }
+}
+
+function drawTrendChart(plans, isMonthly) {
+  const canvas = document.getElementById("trend-chart");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const labels = document.getElementById("chart-labels");
+  clear(labels);
+  if (!plans.length) return;
+
+  const styles = getComputedStyle(document.documentElement);
+  const primary = styles.getPropertyValue("--primary").trim() || "#3e6655";
+  const primarySoft = styles.getPropertyValue("--primary-container").trim() || "#d9e6df";
+  const gold = styles.getPropertyValue("--gold").trim() || "#c49a45";
+  const outline = styles.getPropertyValue("--outline").trim() || "#e0dacb";
+
+  const padTop = 18;
+  const padBottom = 10;
+  const chartH = h - padTop - padBottom;
+
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 1;
+  [0, 0.5, 1].forEach((f) => {
+    const y = padTop + chartH * (1 - f);
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  });
+
+  const slotW = w / plans.length;
+  const barW = Math.max(10, Math.min(36, slotW * 0.56));
+  const pts = [];
+
+  plans.forEach((p, idx) => {
+    const frac = Math.max(0, Math.min(100, Number(p.completionPercent || 0))) / 100;
+    const barH = Math.max(6, chartH * frac);
+    const cx = idx * slotW + slotW / 2;
+    const y = padTop + chartH - barH;
+    ctx.fillStyle = frac >= 0.8 ? primary : primarySoft;
+    ctx.beginPath();
+    ctx.roundRect(cx - barW / 2, y, barW, barH, 8);
+    ctx.fill();
+    pts.push({ x: cx, y });
+
+    const showLabel = !isMonthly || idx === 0 || idx === plans.length - 1 || idx % 4 === 0;
+    labels.appendChild(
+      el("span", "", showLabel ? (isMonthly ? p.dateKey.slice(-2) : shortDayLabel(p.dateKey)) : "")
+    );
+  });
+
+  if (pts.length >= 2) {
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    pts.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.stroke();
+    pts.forEach((pt) => {
+      ctx.fillStyle = gold;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+}
+
+function renderRewards() {
+  const pct = Math.max(0, Math.min(100, Number(state.profile?.journeyPercent ?? 0)));
+  document.getElementById("rewards-journey-label").textContent = `${pct}% to Mastery`;
+  document.getElementById("rewards-journey-fill").style.width = `${Math.max(2, pct)}%`;
+
+  const ladder = document.getElementById("milestone-ladder");
+  clear(ladder);
+  MILESTONES.forEach((m) => {
+    const reached = pct >= m.percent;
+    const row = el("div", "ladder-row");
+    row.appendChild(el("div", `ladder-dot${reached ? " done" : ""}`, reached ? "✓" : String(m.percent)));
+    const body = el("div");
+    body.appendChild(el("strong", "", `${m.percent}% • ${m.title}`));
+    body.appendChild(el("p", "muted small-label", `${m.subtitle} — ${m.reward}`));
+    row.appendChild(body);
+    ladder.appendChild(row);
+  });
+
+  const unlockedSet = new Set(Array.isArray(state.profile?.unlockedBadges) ? state.profile.unlockedBadges : []);
+  const grid = document.getElementById("badge-grid");
+  clear(grid);
+  BADGES.forEach((b) => {
+    const unlocked =
+      unlockedSet.has(b.id) ||
+      (b.id === "3_day_momentum" && Number(state.profile?.currentStreak ?? 0) >= 3) ||
+      (b.id === "mizan_balanced" && pct >= 50);
+    const card = el("div", `badge-card${unlocked ? " unlocked" : ""}`);
+    card.appendChild(el("strong", "", unlocked ? b.title : `Locked • ${b.title}`));
+    card.appendChild(el("p", "muted small-label", b.desc));
+    grid.appendChild(card);
+  });
+
+  const list = document.getElementById("theme-list");
+  clear(list);
+  THEMES.forEach((t) => {
+    const unlocked = pct >= t.min;
+    const selected = (state.profile?.selectedThemeId || "sage") === t.id;
+    const row = el("div", `theme-row${selected ? " selected" : ""}${!unlocked ? " locked" : ""}`);
+    const swatch = el("div", "swatch");
+    swatch.style.background = t.swatch;
+    const copy = el("div");
+    copy.appendChild(el("strong", "", t.name));
+    copy.appendChild(el("p", "muted small-label", unlocked ? t.subtitle : `Unlocks at ${t.min}% Master Journey`));
+    row.append(swatch, copy);
+    if (unlocked) {
+      row.addEventListener("click", () => selectTheme(t.id));
+    }
+    list.appendChild(row);
+  });
+}
+
+async function selectTheme(themeId) {
+  if (!state.user || !ALLOWED_THEMES.has(themeId)) return;
+  applyTheme(themeId);
+  try {
+    await updateDoc(doc(db, "users", state.user.uid), {
+      selectedThemeId: themeId,
+      updatedAt: serverTimestamp()
+    });
+    showToast("Theme synced across web & mobile.");
+  } catch (err) {
+    setError("app-error", err?.message || "Could not update theme.");
+  }
+}
+
+function renderAdvisor() {
+  const feed = document.getElementById("advisor-messages");
+  const starters = document.getElementById("advisor-starters");
+  clear(feed);
+  starters.classList.toggle("hidden", state.messages.length > 0);
+  state.messages.forEach((m) => {
+    const bubble = el("div", `bubble ${m.role === "user" ? "user" : "model"}`);
+    bubble.appendChild(el("span", "", m.text));
+    if (m.role !== "user" && m.verseRef) {
+      bubble.appendChild(el("span", "verse-pill", m.verseRef));
+    }
+    feed.appendChild(bubble);
+  });
+  feed.scrollTop = feed.scrollHeight;
+}
+
+async function sendAdvisorQuestion(rawText) {
+  if (!state.user) return;
+  const text = String(rawText || "").trim().slice(0, 1000);
+  if (!text) return;
+  const uid = state.user.uid;
+  const sendBtn = document.getElementById("btn-send-advisor");
+  sendBtn.disabled = true;
+  try {
+    await addDoc(collection(db, "users", uid, "advisor_messages"), {
+      userId: uid,
+      role: "user",
+      text,
+      verseRef: "",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    if (webAiModel) {
+      const result = await webAiModel.generateContent(text);
+      const reply = (result.response.text() || "").trim().slice(0, 3800);
+      if (reply) {
+        await addDoc(collection(db, "users", uid, "advisor_messages"), {
+          userId: uid,
+          role: "model",
+          text: reply,
+          verseRef: "",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+    } else {
+      showToast("Question saved and synced to Elwazn mobile.");
+    }
+  } catch (err) {
+    setError("app-error", err?.message || "Could not send message.");
+  } finally {
+    sendBtn.disabled = false;
+  }
+}
+
+async function clearAdvisorHistory() {
+  if (!state.user) return;
+  try {
+    const snap = await getDocs(collection(db, "users", state.user.uid, "advisor_messages"));
+    const batch = writeBatch(db);
+    snap.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+    showToast("Conversation cleared across devices.");
+  } catch (err) {
+    setError("app-error", err?.message || "Could not clear conversation.");
+  }
+}
+
+async function toggleDemoHistory(enabled) {
+  if (!state.user) return;
+  const uid = state.user.uid;
+  try {
+    if (enabled) {
+      await seedDemoHistory(uid);
+      await updateDoc(doc(db, "users", uid), {
+        demoDataLoaded: true,
+        currentStreak: 5,
+        journeyPercent: 26,
+        updatedAt: serverTimestamp()
+      });
+      showToast("14-day demo history restored.");
+    } else {
+      const tk = todayKey();
+      const [pSnap, aSnap] = await Promise.all([
+        getDocs(query(collection(db, "users", uid, "daily_plans"), where("demoSeeded", "==", true))),
+        getDocs(query(collection(db, "users", uid, "eod_audits"), where("demoSeeded", "==", true)))
+      ]);
+      const batch = writeBatch(db);
+      pSnap.docs.filter((d) => d.id !== tk).forEach((d) => batch.delete(d.ref));
+      aSnap.docs.filter((d) => d.id !== tk).forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+      await updateDoc(doc(db, "users", uid), {
+        demoDataLoaded: false,
+        updatedAt: serverTimestamp()
+      });
+      showToast("Demo history cleared.");
+    }
+  } catch (err) {
+    setError("app-error", err?.message || "Could not update demo history.");
+  }
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll(".tab-panel").forEach((panel) => {
+    panel.classList.toggle("active", panel.id === `tab-${tabId}`);
+  });
+  document.querySelectorAll("[data-tab]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.tab === tabId);
+  });
+  if (tabId === "progress") renderProgress();
+}
+
+function bindEvents() {
+  document.getElementById("btn-google-signin").addEventListener("click", async () => {
+    if (!auth) return;
+    setError("auth-error", "");
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+    } catch (err) {
+      setError("auth-error", err?.message || "Sign-in was cancelled.");
+    }
+  });
+
+  document.getElementById("btn-sign-out").addEventListener("click", async () => {
+    teardownListeners();
+    if (auth) await signOut(auth);
+  });
+
+  document.querySelectorAll("[data-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  document.querySelectorAll("#tab-today .chip[data-energy]").forEach((btn) => {
+    btn.addEventListener("click", () => setTodayEnergy(btn.dataset.energy));
+  });
+
+  document.querySelectorAll("#checklist-filters .chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.checklistFilter = btn.dataset.filter;
+      renderToday();
+    });
+  });
+
+  document.getElementById("btn-build-reset").addEventListener("click", buildResetPlan);
+  document.getElementById("btn-exit-reset").addEventListener("click", exitResetMode);
+
+  document.querySelectorAll("#audit-mood-chips .chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.auditMood = btn.dataset.mood;
+      document.querySelectorAll("#audit-mood-chips .chip").forEach((b) => {
+        b.classList.toggle("active", b.dataset.mood === state.auditMood);
+      });
+    });
+  });
+
+  document.getElementById("btn-save-audit").addEventListener("click", saveAudit);
+
+  document.getElementById("btn-period-weekly").addEventListener("click", () => {
+    state.period = "WEEKLY";
+    renderProgress();
+  });
+  document.getElementById("btn-period-monthly").addEventListener("click", () => {
+    state.period = "MONTHLY";
+    renderProgress();
+  });
+
+  document.querySelectorAll(".starter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => sendAdvisorQuestion(btn.textContent));
+  });
+
+  document.getElementById("advisor-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("advisor-input");
+    const q = input.value;
+    input.value = "";
+    await sendAdvisorQuestion(q);
+  });
+
+  document.getElementById("btn-clear-chat").addEventListener("click", clearAdvisorHistory);
+
+  document.getElementById("btn-open-settings").addEventListener("click", () => {
+    document.getElementById("settings-modal").classList.remove("hidden");
+  });
+  document.getElementById("btn-close-settings").addEventListener("click", () => {
+    document.getElementById("settings-modal").classList.add("hidden");
+  });
+  document.getElementById("toggle-demo").addEventListener("change", (e) => {
+    toggleDemoHistory(Boolean(e.target.checked));
+  });
+}
+
+bindEvents();
+initFirebase();

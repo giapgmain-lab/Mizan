@@ -1,0 +1,408 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.WorkspacePremium
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.auth.signOutUser
+import com.example.core.configureAppCheck
+import com.example.data.DateKeys
+import com.example.data.MizanAiService
+import com.example.data.MizanRepository
+import com.example.data.ResourceState
+import com.example.data.UserProfile
+import com.example.ui.MizanViewModel
+import com.example.ui.components.CalmingLoadingCard
+import com.example.ui.components.QuietErrorBanner
+import com.example.ui.screens.AdvisorScreen
+import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.EodAuditScreen
+import com.example.ui.screens.OnboardingScreen
+import com.example.ui.screens.ProgressScreen
+import com.example.ui.screens.RewardsScreen
+import com.example.ui.screens.SettingsBottomSheet
+import com.example.ui.screens.TodayScreen
+import com.example.ui.theme.MizanTheme
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
+
+private enum class MizanTab(
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+    val testTag: String
+) {
+    TODAY("Today", Icons.Filled.Home, Icons.Outlined.Home, "tab_today"),
+    AUDIT("EOD Audit", Icons.Filled.CheckCircle, Icons.Outlined.CheckCircle, "tab_audit"),
+    PROGRESS("Progress", Icons.Filled.BarChart, Icons.Outlined.BarChart, "tab_progress"),
+    REWARDS("Rewards", Icons.Filled.WorkspacePremium, Icons.Outlined.WorkspacePremium, "tab_rewards"),
+    ADVISOR("Advisor", Icons.Filled.Forum, Icons.Outlined.Forum, "tab_advisor")
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Configure App Check with launch intent before UI, ViewModels, or Firebase calls
+        configureAppCheck(this, intent)
+        enableEdgeToEdge()
+        setContent {
+            MizanRootApp()
+        }
+    }
+}
+
+@Composable
+private fun MizanRootApp() {
+    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    DisposableEffect(Unit) {
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            currentUser = auth.currentUser
+        }
+        Firebase.auth.addAuthStateListener(listener)
+        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+    }
+
+    val user = currentUser
+    if (user == null) {
+        MizanTheme(themeId = "sage") {
+            AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
+        }
+    } else {
+        key(user.uid) {
+            val viewModel: MizanViewModel = viewModel(
+                key = user.uid,
+                factory = viewModelFactory {
+                    initializer {
+                        val app = checkNotNull(this[APPLICATION_KEY]) {
+                            "APPLICATION_KEY missing from CreationExtras"
+                        }
+                        val databaseId = app.getString(R.string.firestore_database_id)
+                        val db = FirebaseFirestore.getInstance(databaseId)
+                        MizanViewModel(
+                            repository = MizanRepository(db),
+                            aiService = MizanAiService(),
+                            currentUserId = user.uid,
+                            initialDisplayName = user.displayName ?: "Friend"
+                        )
+                    }
+                }
+            )
+            MizanAuthenticatedApp(
+                viewModel = viewModel,
+                fallbackName = user.displayName ?: "Friend"
+            )
+        }
+    }
+}
+
+@Composable
+private fun MizanAuthenticatedApp(
+    viewModel: MizanViewModel,
+    fallbackName: String
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    val profileState by viewModel.profileState.collectAsStateWithLifecycle()
+    val plansState by viewModel.plansState.collectAsStateWithLifecycle()
+    val auditsState by viewModel.auditsState.collectAsStateWithLifecycle()
+    val messagesState by viewModel.messagesState.collectAsStateWithLifecycle()
+    val insightsState by viewModel.insightsState.collectAsStateWithLifecycle()
+
+    val onboardingAiState by viewModel.onboardingAiState.collectAsStateWithLifecycle()
+    val adaptPlanState by viewModel.adaptPlanState.collectAsStateWithLifecycle()
+    val resetPlanState by viewModel.resetPlanState.collectAsStateWithLifecycle()
+    val eodAiState by viewModel.eodAiState.collectAsStateWithLifecycle()
+    val pendingEodBreakdown by viewModel.pendingEodBreakdown.collectAsStateWithLifecycle()
+    val insightAiState by viewModel.insightAiState.collectAsStateWithLifecycle()
+    val advisorAiState by viewModel.advisorAiState.collectAsStateWithLifecycle()
+    val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
+    val isSettingsBusy by viewModel.isSettingsBusy.collectAsStateWithLifecycle()
+
+    var currentTab by remember { mutableStateOf(MizanTab.TODAY) }
+    var showSettings by remember { mutableStateOf(false) }
+    var forceOnboarding by remember { mutableStateOf(false) }
+
+    LaunchedEffect(snackbarMessage) {
+        val msg = snackbarMessage
+        if (msg != null) {
+            snackbarHostState.showSnackbar(msg)
+            viewModel.consumeSnackbar()
+        }
+    }
+
+    val profile = (profileState as? ResourceState.Success)?.data
+    val themeId = profile?.selectedThemeId ?: "sage"
+
+    MizanTheme(themeId = themeId) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            when (val pState = profileState) {
+                is ResourceState.Loading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CalmingLoadingCard("Preparing your calm space...")
+                    }
+                }
+
+                is ResourceState.Error -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        QuietErrorBanner(
+                            message = pState.message,
+                            onRetry = {
+                                signOutUser(credentialManager, scope)
+                            }
+                        )
+                    }
+                }
+
+                is ResourceState.Success -> {
+                    val activeProfile = pState.data ?: UserProfile(
+                        userId = viewModel.currentUserId,
+                        displayName = fallbackName,
+                        onboardingCompleted = false
+                    )
+
+                    if (!activeProfile.onboardingCompleted || forceOnboarding) {
+                        if (forceOnboarding) {
+                            BackHandler { forceOnboarding = false }
+                        }
+                        OnboardingScreen(
+                            displayName = activeProfile.displayName,
+                            aiState = onboardingAiState,
+                            onClearError = { viewModel.clearOnboardingError() },
+                            onComplete = { pillars, useAi ->
+                                forceOnboarding = false
+                                viewModel.completeOnboarding(pillars, useAi)
+                            }
+                        )
+                    } else {
+                        val todayKey = remember { DateKeys.todayKey() }
+                        val allPlans = (plansState as? ResourceState.Success)?.data.orEmpty()
+                        val allAudits = (auditsState as? ResourceState.Success)?.data.orEmpty()
+                        val allMessages = (messagesState as? ResourceState.Success)?.data.orEmpty()
+                        val allInsights = (insightsState as? ResourceState.Success)?.data.orEmpty()
+                        val todayPlan = allPlans.firstOrNull { it.dateKey == todayKey }
+                        val todayAudit = allAudits.firstOrNull { it.dateKey == todayKey }
+
+                        if (currentTab != MizanTab.TODAY) {
+                            BackHandler { currentTab = MizanTab.TODAY }
+                        }
+
+                        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                            val useRail = maxWidth >= 600.dp
+
+                            Scaffold(
+                                containerColor = MaterialTheme.colorScheme.background,
+                                snackbarHost = { SnackbarHost(snackbarHostState) },
+                                bottomBar = {
+                                    if (!useRail) {
+                                        NavigationBar(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                            tonalElevation = 2.dp
+                                        ) {
+                                            MizanTab.entries.forEach { tab ->
+                                                val selected = currentTab == tab
+                                                NavigationBarItem(
+                                                    selected = selected,
+                                                    onClick = { currentTab = tab },
+                                                    icon = {
+                                                        Icon(
+                                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                            contentDescription = tab.label
+                                                        )
+                                                    },
+                                                    label = {
+                                                        Text(
+                                                            text = tab.label,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            maxLines = 1
+                                                        )
+                                                    },
+                                                    colors = NavigationBarItemDefaults.colors(
+                                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                                    ),
+                                                    modifier = Modifier.testTag(tab.testTag)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            ) { innerPadding ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(innerPadding)
+                                ) {
+                                    if (useRail) {
+                                        NavigationRail(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                            modifier = Modifier.navigationBarsPadding()
+                                        ) {
+                                            MizanTab.entries.forEach { tab ->
+                                                val selected = currentTab == tab
+                                                NavigationRailItem(
+                                                    selected = selected,
+                                                    onClick = { currentTab = tab },
+                                                    icon = {
+                                                        Icon(
+                                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                            contentDescription = tab.label
+                                                        )
+                                                    },
+                                                    label = { Text(tab.label) },
+                                                    modifier = Modifier.testTag(tab.testTag)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                                        when (currentTab) {
+                                            MizanTab.TODAY -> TodayScreen(
+                                                profile = activeProfile,
+                                                todayPlan = todayPlan,
+                                                plansLoaded = plansState is ResourceState.Success,
+                                                adaptState = adaptPlanState,
+                                                resetState = resetPlanState,
+                                                onEnsureTodayPlan = { viewModel.ensureTodayPlanExists(activeProfile.pillars) },
+                                                onTogglePrayer = { plan, prayerId -> viewModel.togglePrayer(plan, prayerId) },
+                                                onToggleMustDo = { plan, itemId -> viewModel.toggleMustDo(plan, itemId) },
+                                                onToggleMustAvoid = { plan, itemId -> viewModel.toggleMustAvoid(plan, itemId) },
+                                                onGenerateResetPlan = { plan -> viewModel.generateResetPlan(plan) },
+                                                onClearResetError = { viewModel.clearResetError() },
+                                                onExitResetMode = { plan -> viewModel.exitResetMode(plan) },
+                                                onToggleTask = { plan, taskId -> viewModel.toggleTask(plan, taskId) },
+                                                onAdaptPlan = { plan, energy -> viewModel.adaptTodayPlan(plan, energy) },
+                                                onClearAdaptError = { viewModel.clearAdaptError() },
+                                                onOpenSettings = { showSettings = true }
+                                            )
+
+                                            MizanTab.AUDIT -> EodAuditScreen(
+                                                todayPlan = todayPlan,
+                                                todayAudit = todayAudit,
+                                                aiState = eodAiState,
+                                                pendingBreakdown = pendingEodBreakdown,
+                                                onAnalyze = { mood, ref -> viewModel.analyzeTodayEod(todayPlan, mood, ref) },
+                                                onSaveAudit = { mood, ref, breakdown ->
+                                                    viewModel.saveEodAudit(
+                                                        plan = todayPlan,
+                                                        mood = mood,
+                                                        reflection = ref,
+                                                        breakdown = breakdown,
+                                                        alreadyAuditedToday = todayAudit != null
+                                                    )
+                                                },
+                                                onClearError = { viewModel.clearEodError() }
+                                            )
+
+                                            MizanTab.PROGRESS -> ProgressScreen(
+                                                plans = allPlans,
+                                                insights = allInsights,
+                                                insightState = insightAiState,
+                                                onGenerateInsight = { isMonthly -> viewModel.generatePatternInsight(isMonthly) },
+                                                onClearInsightError = { viewModel.clearInsightError() }
+                                            )
+
+                                            MizanTab.REWARDS -> RewardsScreen(
+                                                profile = activeProfile,
+                                                onSelectTheme = { theme -> viewModel.selectTheme(theme) }
+                                            )
+
+                                            MizanTab.ADVISOR -> AdvisorScreen(
+                                                messages = allMessages,
+                                                advisorState = advisorAiState,
+                                                onSendQuestion = { q -> viewModel.sendAdvisorQuestion(q) },
+                                                onClearHistory = { viewModel.clearAdvisorChat() },
+                                                onClearError = { viewModel.clearAdvisorError() }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (showSettings) {
+                            SettingsBottomSheet(
+                                profile = activeProfile,
+                                isBusy = isSettingsBusy,
+                                onDismiss = { showSettings = false },
+                                onToggleDemoData = { enable -> viewModel.toggleDemoData(enable) },
+                                onRetakeBaseline = { forceOnboarding = true },
+                                onSignOut = { signOutUser(credentialManager, scope) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

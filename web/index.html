@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="sage">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elwazn — Web Companion</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23183428'/%3E%3Cpath d='M32 10l4.5 5-4.5 5-4.5-5Z' fill='%23F7F3E9'/%3E%3Cpath d='M32 23l3.6 9.5-1.9 2.2V51h-3.4V34.7l-1.9-2.2Z' fill='%23F7F3E9'/%3E%3Cpath d='M28.5 46C18.5 44.5 13 36 14 25c2.2 7.5 6.8 11.2 14.5 16.5Z' fill='%23DFBA69'/%3E%3Cpath d='M35.5 46C45.5 44.5 51 36 50 25c-2.2 7.5-6.8 11.2-14.5 16.5Z' fill='%23DFBA69'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Auth / Landing View -->
+  <main id="auth-view" class="auth-shell">
+    <div class="auth-card">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 9l5 5.5-5 5.5-5-5.5Z" fill="#F7F3E9" />
+            <path d="M32 22l4 10.5-2.1 2.4V53h-3.8V34.9L28 32.5Z" fill="#F7F3E9" />
+            <path d="M28 47C17 45 11.5 35.5 13 23.5c2.6 8 7.5 12 15 17.5Z" fill="#DFBA69" />
+            <path d="M36 47c11-2 16.5-11.5 15-23.5-2.6 8-7.5 12-15 17.5Z" fill="#DFBA69" />
+          </svg>
+        </div>
+        <span class="brand-title serif">Elwazn</span>
+      </div>
+
+      <h1 class="serif auth-heading">Your complete daily<br />Quranic checklist.</h1>
+      <p class="auth-copy">
+        Your web companion for Elwazn mobile. Track all 5 mandatory prayers, Must-Do obligations, and Must-Avoid boundaries with modern-day examples and Reset Plans synced in real time.
+      </p>
+
+      <div class="auth-highlights">
+        <div class="highlight-item">
+          <span class="dot"></span>
+          <span>Live two-way sync with the Elwazn Android app</span>
+        </div>
+        <div class="highlight-item">
+          <span class="dot"></span>
+          <span>5 prayers, 10 Must-Dos, and 12 Must-Avoids with modern examples</span>
+        </div>
+        <div class="highlight-item">
+          <span class="dot"></span>
+          <span>Negative reward tracking &amp; focused Reset Plans when slips stack up</span>
+        </div>
+      </div>
+
+      <div id="config-notice" class="notice-banner hidden"></div>
+      <div id="auth-error" class="error-banner hidden"></div>
+
+      <button id="btn-google-signin" class="btn-primary btn-lg" type="button">
+        Sign in with Google
+      </button>
+      <p class="auth-foot">Sign in with the same Google account you use on Elwazn mobile.</p>
+    </div>
+  </main>
+
+  <!-- Authenticated App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-top">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M32 9l5 5.5-5 5.5-5-5.5Z" fill="#F7F3E9" />
+              <path d="M32 22l4 10.5-2.1 2.4V53h-3.8V34.9L28 32.5Z" fill="#F7F3E9" />
+              <path d="M28 47C17 45 11.5 35.5 13 23.5c2.6 8 7.5 12 15 17.5Z" fill="#DFBA69" />
+              <path d="M36 47c11-2 16.5-11.5 15-23.5-2.6 8-7.5 12-15 17.5Z" fill="#DFBA69" />
+            </svg>
+          </div>
+          <span class="brand-title serif">Elwazn</span>
+        </div>
+        <span id="sync-pill" class="sync-pill">Synced</span>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="today" type="button">Today</button>
+        <button class="nav-item" data-tab="audit" type="button">EOD Audit</button>
+        <button class="nav-item" data-tab="progress" type="button">Progress</button>
+        <button class="nav-item" data-tab="rewards" type="button">Rewards</button>
+        <button class="nav-item" data-tab="advisor" type="button">Advisor</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="btn-open-settings" class="btn-ghost" type="button">Settings</button>
+        <button id="btn-sign-out" class="btn-ghost danger" type="button">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="content-area">
+      <div id="app-error" class="error-banner hidden"></div>
+
+      <!-- TAB: TODAY -->
+      <section id="tab-today" class="tab-panel active" aria-label="Today Dashboard">
+        <div class="hero-card">
+          <div class="hero-head">
+            <div>
+              <p id="greeting-label" class="eyebrow">Good morning</p>
+              <h2 id="greeting-name" class="serif page-title">Salam, Friend</h2>
+            </div>
+            <div class="badge-group">
+              <span id="streak-pill" class="stat-pill">0-day streak</span>
+              <span id="grace-pill" class="stat-pill gold">2 Grace</span>
+              <span id="reset-badge-pill" class="stat-pill error hidden">Reset Active</span>
+              <span id="penalties-pill" class="stat-pill error-soft hidden">0 Resets</span>
+            </div>
+          </div>
+          <div class="journey-wrap">
+            <div class="journey-meta">
+              <span>Master Journey</span>
+              <strong id="journey-label" class="gold-text">0% to Mastery</strong>
+            </div>
+            <div class="progress-track">
+              <div id="journey-fill" class="progress-fill gold" style="width: 2%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface-card ring-card">
+          <div class="ring-box">
+            <svg viewBox="0 0 120 120" class="ring-svg" aria-hidden="true">
+              <circle cx="60" cy="60" r="50" class="ring-track" />
+              <circle id="today-ring-arc" cx="60" cy="60" r="50" class="ring-arc" />
+            </svg>
+            <div class="ring-center">
+              <strong id="today-ring-pct">0%</strong>
+              <span id="today-ring-count">Today</span>
+            </div>
+          </div>
+          <div class="ring-copy">
+            <h3 id="today-pace-title">Daily Accountability</h3>
+            <p class="muted" id="today-pace-subtitle">Prayers 0/5 • Must-Do 0/10</p>
+            <p class="small-label accent-text" id="today-boundary-status">Boundaries clear: 12/12 protected</p>
+            <div class="chip-row" role="group" aria-label="Energy level">
+              <button class="chip" data-energy="LOW" type="button">Low</button>
+              <button class="chip active" data-energy="STEADY" type="button">Steady</button>
+              <button class="chip" data-energy="ENERGIZED" type="button">Energized</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reset Plan Banner (shown when 3+ Must-Avoids crossed or Reset Mode active) -->
+        <div id="reset-plan-banner" class="reset-banner hidden">
+          <div class="reset-banner-head">
+            <div>
+              <h3>Reset Plan Active</h3>
+              <p id="reset-banner-sub" class="reset-sub">Accountability setback applied today. Focus on stopping the triggers below.</p>
+            </div>
+          </div>
+          <div id="reset-broken-chips" class="chip-row"></div>
+          <div id="reset-plan-box" class="reset-plan-box hidden">
+            <p id="reset-plan-summary"></p>
+            <ul id="reset-focus-list" class="reset-focus-list"></ul>
+          </div>
+          <div class="reset-actions">
+            <button id="btn-build-reset" class="btn-error" type="button">Build Reset Plan</button>
+            <button id="btn-exit-reset" class="btn-ghost error hidden" type="button">Exit Reset</button>
+          </div>
+        </div>
+
+        <!-- Checklist Filter Chips -->
+        <div class="chip-row" id="checklist-filters" role="tablist" aria-label="Checklist filter">
+          <button class="chip active" data-filter="ALL" type="button">All</button>
+          <button class="chip" data-filter="PRAYERS" type="button">Prayers</button>
+          <button class="chip" data-filter="MUST_AVOID" type="button">Must-Avoid</button>
+          <button class="chip" data-filter="MUST_DO" type="button">Must-Do</button>
+        </div>
+
+        <!-- Unified Checklist Container -->
+        <div id="today-checklist-sections" class="stack"></div>
+      </section>
+
+      <!-- TAB: EOD AUDIT -->
+      <section id="tab-audit" class="tab-panel" aria-label="60-Second End of Day Audit">
+        <div class="page-head">
+          <h2 class="serif page-title">60-Second EOD Audit</h2>
+          <p class="muted">Honest daily review—prayers, obligations, and boundaries.</p>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="surface-card kpi" id="audit-kpi-prayers-card">
+            <strong id="audit-kpi-prayers">0/5</strong>
+            <span>Prayers</span>
+          </div>
+          <div class="surface-card kpi">
+            <strong id="audit-kpi-mustdo">0/10</strong>
+            <span>Must-Do</span>
+          </div>
+          <div class="surface-card kpi" id="audit-kpi-slips-card">
+            <strong id="audit-kpi-slips">0/12</strong>
+            <span>Slips</span>
+          </div>
+        </div>
+
+        <div id="audit-slips-box" class="reset-banner hidden">
+          <strong id="audit-slips-title">Must-Avoid Slips Logged Today</strong>
+          <ul id="audit-slips-list" class="reset-focus-list"></ul>
+        </div>
+
+        <div class="surface-card">
+          <div class="section-head">
+            <h3>Today's Focus Actions</h3>
+            <span id="audit-snapshot-count" class="small-label accent-text">0 done • 0 left</span>
+          </div>
+          <div id="audit-task-snapshot" class="stack-sm"></div>
+        </div>
+
+        <div class="surface-card">
+          <h3>How did your energy feel?</h3>
+          <div class="chip-row" id="audit-mood-chips">
+            <button class="chip" data-mood="LOW" type="button">Low</button>
+            <button class="chip active" data-mood="STEADY" type="button">Steady</button>
+            <button class="chip" data-mood="ENERGIZED" type="button">Energized</button>
+          </div>
+          <label class="field-label" for="audit-reflection">1-sentence reflection (optional)</label>
+          <textarea
+            id="audit-reflection"
+            rows="2"
+            maxlength="280"
+            placeholder="e.g., Afternoon felt rushed, mornings felt calm."
+          ></textarea>
+          <div class="btn-row">
+            <button id="btn-save-audit" class="btn-primary" type="button">Save Audit (+4% Journey)</button>
+          </div>
+        </div>
+
+        <div id="audit-breakdown" class="stack hidden">
+          <div class="surface-card soft-primary">
+            <h4 class="breakdown-title">What You Nailed</h4>
+            <p id="audit-nailed" class="muted-dark"></p>
+          </div>
+          <div class="surface-card">
+            <h4 class="breakdown-title">What Slipped</h4>
+            <p id="audit-slipped" class="muted"></p>
+          </div>
+          <div class="surface-card soft-gold">
+            <h4 class="breakdown-title">One Tweak for Tomorrow</h4>
+            <p id="audit-tweak" class="muted-dark"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PROGRESS -->
+      <section id="tab-progress" class="tab-panel" aria-label="Progress Analytics">
+        <div class="page-head">
+          <h2 class="serif page-title">Progress Analytics</h2>
+          <p class="muted">Calm trends over perfection.</p>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="Timeframe">
+          <button id="btn-period-weekly" class="seg-btn active" type="button">Weekly</button>
+          <button id="btn-period-monthly" class="seg-btn" type="button">Monthly</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="surface-card kpi">
+            <strong id="kpi-avg">0%</strong>
+            <span>Average</span>
+          </div>
+          <div class="surface-card kpi">
+            <strong id="kpi-days">0</strong>
+            <span>Days Logged</span>
+          </div>
+          <div class="surface-card kpi">
+            <strong id="kpi-best">0%</strong>
+            <span>Best Day</span>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="surface-card kpi">
+            <strong id="kpi-avg-prayers">—</strong>
+            <span>Avg Prayers</span>
+          </div>
+          <div class="surface-card kpi">
+            <strong id="kpi-clean-days">0</strong>
+            <span>Clean Days</span>
+          </div>
+          <div class="surface-card kpi" id="kpi-slips-card">
+            <strong id="kpi-total-slips">0</strong>
+            <span>Total Slips</span>
+          </div>
+        </div>
+
+        <div class="surface-card">
+          <h3 id="chart-title">Daily Completion (Last 7 Days)</h3>
+          <canvas id="trend-chart" width="640" height="220" aria-label="Daily completion chart"></canvas>
+          <div id="chart-labels" class="chart-labels"></div>
+        </div>
+
+        <div class="surface-card">
+          <h3>5-Pillar Balance</h3>
+          <div id="pillar-bars" class="stack-sm"></div>
+        </div>
+
+        <div class="surface-card soft-primary">
+          <h3>AI Pattern Insight</h3>
+          <div id="insight-content" class="stack-sm">
+            <p class="muted">Insights generated on mobile or web sync right here.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: REWARDS -->
+      <section id="tab-rewards" class="tab-panel" aria-label="Rewards and Mastery Path">
+        <div class="page-head">
+          <h2 class="serif page-title">Rewards & Mastery</h2>
+          <p class="muted">Every quiet check-in builds lasting alignment.</p>
+        </div>
+
+        <div class="hero-card">
+          <div class="journey-meta">
+            <span>Path to Elwazn Mastery</span>
+            <strong id="rewards-journey-label" class="gold-text">0% to Mastery</strong>
+          </div>
+          <div class="progress-track">
+            <div id="rewards-journey-fill" class="progress-fill gold" style="width: 2%"></div>
+          </div>
+        </div>
+
+        <div class="surface-card">
+          <h3>Milestone Ladder</h3>
+          <div id="milestone-ladder" class="ladder"></div>
+        </div>
+
+        <div class="section-head">
+          <h3>Achievement Badges</h3>
+        </div>
+        <div id="badge-grid" class="badge-grid"></div>
+
+        <div class="section-head">
+          <h3>Calming Accent Themes</h3>
+        </div>
+        <div id="theme-list" class="stack-sm"></div>
+      </section>
+
+      <!-- TAB: ADVISOR -->
+      <section id="tab-advisor" class="tab-panel" aria-label="Ask Elwazn Advisor">
+        <div class="page-head row-between">
+          <div>
+            <h2 class="serif page-title">Ask Elwazn</h2>
+            <p class="muted">Synced guidance for modern life.</p>
+          </div>
+          <button id="btn-clear-chat" class="btn-ghost" type="button">Clear</button>
+        </div>
+
+        <div id="advisor-messages" class="chat-feed"></div>
+
+        <div id="advisor-starters" class="stack-sm">
+          <button class="starter-btn" type="button">How do I handle a toxic coworker?</button>
+          <button class="starter-btn" type="button">How should I approach a mortgage or modern banking?</button>
+          <button class="starter-btn" type="button">I feel burned out and distracted</button>
+        </div>
+
+        <form id="advisor-form" class="chat-composer">
+          <input
+            id="advisor-input"
+            type="text"
+            maxlength="1000"
+            placeholder="Ask anything on your mind..."
+            autocomplete="off"
+          />
+          <button id="btn-send-advisor" class="btn-primary" type="submit">Send</button>
+        </form>
+        <p id="advisor-ai-note" class="small-note muted"></p>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button class="bnav-item active" data-tab="today" type="button">Today</button>
+      <button class="bnav-item" data-tab="audit" type="button">Audit</button>
+      <button class="bnav-item" data-tab="progress" type="button">Progress</button>
+      <button class="bnav-item" data-tab="rewards" type="button">Rewards</button>
+      <button class="bnav-item" data-tab="advisor" type="button">Advisor</button>
+    </nav>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="section-head">
+        <h3 id="settings-title" class="serif">Settings</h3>
+        <button id="btn-close-settings" class="btn-ghost" type="button">Close</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <strong>14-Day Demo History</strong>
+          <p class="muted small-label">Seed sample logs so charts are immediately testable across web & mobile.</p>
+        </div>
+        <label class="switch">
+          <input id="toggle-demo" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <p class="muted small-label">Database: <code id="settings-db-id"></code></p>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

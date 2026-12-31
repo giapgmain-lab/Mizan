@@ -1,0 +1,6 @@
+{
+  "name": "Elwazn",
+  "description": "A calm daily Quranic accountability checklist and lifestyle coach for modern Muslims with prayers, obligations, boundaries, and guided reset plans.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

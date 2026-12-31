@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's Mizan profile, 5-pillar baseline scores, journey progress, streak, grace tokens, badges, and theme preference.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID owning this profile." },
+        "displayName": { "type": "string", "description": "Display name shown in greetings." },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether the 5-pillar baseline quiz has been completed." },
+        "pillars": { "type": "object", "description": "Baseline scores (1-5) for mind, integrity, finance, speech, balance." },
+        "journeyPercent": { "type": "integer", "description": "Master Journey progress percentage from 0 to 100." },
+        "currentStreak": { "type": "integer", "description": "Active daily momentum streak count." },
+        "graceTokens": { "type": "integer", "description": "Available forgiving grace tokens." },
+        "selectedThemeId": { "type": "string", "enum": ["sage", "sand", "slate", "amber"], "description": "Selected Material 3 accent theme." },
+        "unlockedBadges": { "type": "array", "description": "List of unlocked achievement badge IDs." },
+        "demoDataLoaded": { "type": "boolean", "description": "Whether 14-day demo history data is currently seeded." },
+        "resetModeActive": { "type": "boolean", "description": "Optional flag when Reset Plan mode is active after repeated Must-Avoid slips." },
+        "totalPenalties": { "type": "integer", "description": "Optional count of negative-reward reset penalties incurred." },
+        "lastPenaltyDate": { "type": "string", "description": "Optional ISO date of most recent reset penalty." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "onboardingCompleted", "pillars", "journeyPercent", "currentStreak", "graceTokens", "selectedThemeId", "unlockedBadges", "demoDataLoaded", "createdAt", "updatedAt"]
+    },
+    "DailyPlan": {
+      "title": "DailyPlan",
+      "description": "Daily micro-action checklist keyed by ISO date YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "dateKey": { "type": "string", "description": "ISO date key YYYY-MM-DD." },
+        "tasks": { "type": "array", "description": "Bounded list of up to 10 micro-action task maps." },
+        "completionPercent": { "type": "integer", "description": "Completion percentage from 0 to 100." },
+        "energyLevel": { "type": "string", "enum": ["LOW", "STEADY", "ENERGIZED"], "description": "Current user energy level for the plan." },
+        "demoSeeded": { "type": "boolean", "description": "True if generated as part of the 14-day demo history." },
+        "prayers": { "type": "array", "description": "Optional daily mandatory prayer checklist (Fajr through Isha)." },
+        "mustDos": { "type": "array", "description": "Optional daily Quranic Must-Do checklist with modern examples." },
+        "mustAvoids": { "type": "array", "description": "Optional daily Quranic Must-Avoid checklist with modern examples." },
+        "resetModeActive": { "type": "boolean", "description": "Optional flag indicating Reset Plan mode is active for this day." },
+        "resetPenaltyApplied": { "type": "boolean", "description": "Optional guard ensuring the extra reset penalty is applied only once per day." },
+        "penaltyPoints": { "type": "integer", "description": "Optional negative reward points deducted for broken Must-Avoid boundaries." },
+        "resetPlanSummary": { "type": "string", "description": "Optional AI-generated reset plan summary focused on controlling crossed boundaries." },
+        "resetFocusItems": { "type": "array", "description": "Optional concrete modern guardrail steps generated for Reset Plan mode." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "dateKey", "tasks", "completionPercent", "energyLevel", "demoSeeded", "createdAt", "updatedAt"]
+    },
+    "EodAudit": {
+      "title": "EodAudit",
+      "description": "60-second End-of-Day reflection and structured AI breakdown keyed by ISO date YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "dateKey": { "type": "string", "description": "ISO date key YYYY-MM-DD." },
+        "mood": { "type": "string", "enum": ["LOW", "STEADY", "ENERGIZED"], "description": "Mood or energy state." },
+        "reflection": { "type": "string", "description": "Optional short reflection note." },
+        "completedCount": { "type": "integer", "description": "Count of completed tasks." },
+        "missedCount": { "type": "integer", "description": "Count of missed tasks." },
+        "completionPercent": { "type": "integer", "description": "Day completion percentage." },
+        "whatNailed": { "type": "string", "description": "Positive reinforcement card text." },
+        "whatSlipped": { "type": "string", "description": "Neutral observation card text." },
+        "tomorrowTweak": { "type": "string", "description": "One small tweak for tomorrow." },
+        "demoSeeded": { "type": "boolean", "description": "True if seeded demo record." },
+        "prayersDoneCount": { "type": "integer", "description": "Optional count of mandatory prayers completed." },
+        "prayersTotal": { "type": "integer", "description": "Optional total mandatory prayers tracked." },
+        "mustDosDoneCount": { "type": "integer", "description": "Optional count of Must-Do obligations completed." },
+        "mustDosTotal": { "type": "integer", "description": "Optional total Must-Do obligations tracked." },
+        "mustAvoidBrokenCount": { "type": "integer", "description": "Optional count of Must-Avoid boundaries broken." },
+        "penaltyApplied": { "type": "boolean", "description": "Optional indicator if a negative-reward reset penalty applied." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "dateKey", "mood", "reflection", "completedCount", "missedCount", "completionPercent", "whatNailed", "whatSlipped", "tomorrowTweak", "demoSeeded", "createdAt", "updatedAt"]
+    },
+    "AdvisorMessage": {
+      "title": "AdvisorMessage",
+      "description": "Chat turn in Ask Mizan Modern Guidance Advisor.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "role": { "type": "string", "enum": ["user", "model"], "description": "Message speaker role." },
+        "text": { "type": "string", "description": "Message content." },
+        "verseRef": { "type": "string", "description": "Optional Quran verse reference." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "role", "text", "verseRef", "createdAt", "updatedAt"]
+    },
+    "PatternInsight": {
+      "title": "PatternInsight",
+      "description": "Cached weekly or monthly AI pattern insight.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "period": { "type": "string", "enum": ["WEEKLY", "MONTHLY"], "description": "Analytics window." },
+        "strengths": { "type": "string", "description": "Observed strengths." },
+        "dropOffPattern": { "type": "string", "description": "Observed drop-off pattern." },
+        "nextFocus": { "type": "string", "description": "Suggested next focus." },
+        "summary": { "type": "string", "description": "Concise coaching summary." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "period", "strengths", "dropOffPattern", "nextFocus", "summary", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile and progress state."
+    },
+    "/users/{userId}/daily_plans/{dateId}": {
+      "schema": { "$ref": "#/entities/DailyPlan" },
+      "description": "Per-user daily micro-action checklists."
+    },
+    "/users/{userId}/eod_audits/{dateId}": {
+      "schema": { "$ref": "#/entities/EodAudit" },
+      "description": "Per-user 60-second End-of-Day audits."
+    },
+    "/users/{userId}/advisor_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/AdvisorMessage" },
+      "description": "Per-user Ask Mizan advisor conversation."
+    },
+    "/users/{userId}/insights/{insightId}": {
+      "schema": { "$ref": "#/entities/PatternInsight" },
+      "description": "Per-user AI analytics pattern insights."
+    }
+  }
+}
