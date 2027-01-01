@@ -1,7 +1,24 @@
+import { LEARN_MORE_BN_1 } from "./learn-more-bn-1.js";
+import { LEARN_MORE_BN_2 } from "./learn-more-bn-2.js";
+
 const CACHE_PREFIX = "elwazn_lm_cache_v1";
+
+const STATIC_GUIDE_PACKS = {
+  bn: {
+    ...LEARN_MORE_BN_1,
+    ...LEARN_MORE_BN_2
+  }
+};
 
 function cacheKey(guideId, lang) {
   return `${CACHE_PREFIX}:${lang}:${guideId}`;
+}
+
+export function getStaticTranslatedGuide(base, lang) {
+  if (!base || !lang || lang === "en") return null;
+  const pack = STATIC_GUIDE_PACKS[lang];
+  if (!pack || !pack[base.id]) return null;
+  return mergeTranslatedGuide(base, pack[base.id]);
 }
 
 export function buildTranslatablePayload(guide) {
@@ -84,6 +101,8 @@ export function mergeTranslatedGuide(base, data) {
 
 export function getCachedTranslatedGuide(base, lang) {
   if (!base || !lang || lang === "en") return base;
+  const staticHit = getStaticTranslatedGuide(base, lang);
+  if (staticHit) return staticHit;
   try {
     const raw = localStorage.getItem(cacheKey(base.id, lang));
     if (!raw) return null;

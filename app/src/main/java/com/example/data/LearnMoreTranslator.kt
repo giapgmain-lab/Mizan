@@ -94,18 +94,44 @@ object LearnMoreTranslator {
         )
     }
 
+    private val staticCache = mutableMapOf<String, JSONObject>()
+    private val staticMissing = mutableSetOf<String>()
+
+    private fun loadStaticEntry(context: Context, guideId: String, lang: AppLanguage): JSONObject? {
+        if (lang.code in staticMissing) return null
+        val pack = staticCache[lang.code] ?: run {
+            try {
+                val text = context.assets.open("learn_more/${lang.code}.json").bufferedReader().use { it.readText() }
+                JSONObject(text).also { staticCache[lang.code] = it }
+            } catch (_: Exception) {
+                staticMissing.add(lang.code)
+                return null
+            }
+        }
+        return pack.optJSONObject(guideId)
+    }
+
+    private fun matchesShape(base: ItemGuide, json: JSONObject): Boolean {
+        val lessonsArr = json.optJSONArray("verseLessons") ?: return false
+        val scenariosArr = json.optJSONArray("scenarios") ?: return false
+        val stepsArr = json.optJSONArray("practicalSteps") ?: return false
+        return lessonsArr.length() == base.verses.size &&
+            scenariosArr.length() == base.scenarios.size &&
+            stepsArr.length() == base.practicalSteps.size
+    }
+
     fun getCached(context: Context, base: ItemGuide, lang: AppLanguage): ItemGuide? {
         if (lang == AppLanguage.EN) return base
+        loadStaticEntry(context, base.id, lang)?.let { staticJson ->
+            if (matchesShape(base, staticJson)) {
+                return applyTranslation(base, staticJson)
+            }
+        }
         val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(key(base.id, lang), null) ?: return null
         return try {
             val json = JSONObject(raw)
-            val lessonsArr = json.optJSONArray("verseLessons")
-            val scenariosArr = json.optJSONArray("scenarios")
-            val stepsArr = json.optJSONArray("practicalSteps")
-            if (lessonsArr == null || lessonsArr.length() != base.verses.size) return null
-            if (scenariosArr == null || scenariosArr.length() != base.scenarios.size) return null
-            if (stepsArr == null || stepsArr.length() != base.practicalSteps.size) return null
+            if (!matchesShape(base, json)) return null
             applyTranslation(base, json)
         } catch (_: Exception) {
             null
