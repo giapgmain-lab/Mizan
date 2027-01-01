@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.util.Log
+import com.example.i18n.AppLanguage
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -178,6 +179,38 @@ class MizanAiService {
 
     private val resetPrimary by lazy { jsonModel(PRIMARY_MODEL, ThinkingLevel.LOW, resetSchema, maxTokens = 6144) }
     private val resetFallback by lazy { jsonModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL, resetSchema, maxTokens = 6144) }
+
+    private val guideTranslateSchema = Schema.obj(
+        properties = mapOf(
+            "title" to Schema.string(description = "Translated guide title"),
+            "subtitle" to Schema.string(description = "Translated subtitle"),
+            "overview" to Schema.string(description = "Translated overview paragraph"),
+            "verseLessons" to Schema.array(
+                items = Schema.string(description = "Translated key lesson for the corresponding Quranic verse"),
+                description = "Exact same count and order as input verseLessons"
+            ),
+            "scenarios" to Schema.array(
+                items = Schema.obj(
+                    properties = mapOf(
+                        "context" to Schema.string(description = "Translated scenario context label"),
+                        "title" to Schema.string(description = "Translated scenario title"),
+                        "detail" to Schema.string(description = "Translated scenario description"),
+                        "response" to Schema.string(description = "Translated practical response")
+                    )
+                ),
+                description = "Exact same count and order as input scenarios"
+            ),
+            "practicalSteps" to Schema.array(
+                items = Schema.string(description = "Translated practical daily step"),
+                description = "Exact same count and order as input practicalSteps"
+            ),
+            "resetNote" to Schema.string(description = "Translated reset note, or empty string if input resetNote is empty")
+        )
+    )
+
+    // Free-tier-first translation model for Learn More guide prose.
+    private val guideTranslatePrimary by lazy { jsonModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL, guideTranslateSchema, maxTokens = 6144) }
+    private val guideTranslateFallback by lazy { jsonModel(PRIMARY_MODEL, ThinkingLevel.LOW, guideTranslateSchema, maxTokens = 6144) }
 
     private fun causeChain(error: Throwable): List<Throwable> =
         generateSequence(error) { it.cause }.take(6).toList()
@@ -549,5 +582,20 @@ class MizanAiService {
                 verseRef = ""
             )
         }
+    }
+
+    suspend fun translateGuide(guide: ItemGuide, targetLanguage: AppLanguage): ItemGuide {
+        if (targetLanguage == AppLanguage.EN) return guide
+        val payload = LearnMoreTranslator.buildCacheJson(guide)
+        val prompt = """
+            Translate every string value in the JSON below into natural, clear, idiomatic ${targetLanguage.englishName} (${targetLanguage.nativeName}).
+            Preserve the exact JSON structure, array lengths, and element order.
+            Do NOT add any Hadith, extra commentary, or new rules. Do NOT omit any item.
+            Do NOT translate the word "Elwazn" if it appears, and keep any numeric Surah:Ayah citations intact (e.g., 2:45).
+            Input JSON:
+            $payload
+        """.trimIndent()
+        val json = streamJson(guideTranslatePrimary, guideTranslateFallback, prompt)
+        return LearnMoreTranslator.applyTranslation(guide, json)
     }
 }

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,18 +34,27 @@ import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
@@ -57,6 +67,9 @@ import com.example.data.GuideCategory
 import com.example.data.GuideScenario
 import com.example.data.GuideVerse
 import com.example.data.ItemGuide
+import com.example.data.LearnMoreTranslator
+import com.example.data.MizanAiService
+import com.example.i18n.AppLanguage
 import com.example.i18n.LearnMoreI18n
 import com.example.i18n.LearnMoreUiStrings
 import com.example.i18n.LocalAppLanguage
@@ -66,14 +79,55 @@ import com.example.ui.theme.AmiriFontFamily
 @Composable
 fun LearnMoreScreen(
     guide: ItemGuide,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    aiService: MizanAiService = remember { MizanAiService() }
 ) {
     val lang = LocalAppLanguage.current
     val ui = LearnMoreI18n.ui(lang)
+    val context = LocalContext.current
 
     BackHandler(onBack = onBack)
 
-    val catLabel = when (guide.category) {
+    var retryNonce by remember { mutableIntStateOf(0) }
+    var displayGuide by remember(guide.id, lang) {
+        mutableStateOf(LearnMoreTranslator.getCached(context, guide, lang) ?: guide)
+    }
+    var isTranslating by remember(guide.id, lang) { mutableStateOf(false) }
+    var translationError by remember(guide.id, lang) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(guide.id, lang, retryNonce) {
+        if (lang == AppLanguage.EN) {
+            displayGuide = guide
+            isTranslating = false
+            translationError = null
+            return@LaunchedEffect
+        }
+        val cached = LearnMoreTranslator.getCached(context, guide, lang)
+        if (cached != null) {
+            displayGuide = cached
+            isTranslating = false
+            translationError = null
+            return@LaunchedEffect
+        }
+        displayGuide = guide
+        isTranslating = true
+        translationError = null
+        try {
+            val translated = aiService.translateGuide(guide, lang)
+            LearnMoreTranslator.saveCached(context, guide, lang, translated)
+            displayGuide = translated
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            translationError = aiService.describeError(e)
+        } finally {
+            isTranslating = false
+        }
+    }
+
+    val activeGuide = displayGuide
+
+    val catLabel = when (activeGuide.category) {
         GuideCategory.PRAYER -> ui.catPrayer
         GuideCategory.MUST_DO -> ui.catMustDo
         GuideCategory.MUST_AVOID -> ui.catMustAvoid
@@ -83,7 +137,7 @@ fun LearnMoreScreen(
         GuideCategory.FOCUS -> ui.catFocus
     }
 
-    val isAvoid = guide.category == GuideCategory.MUST_AVOID
+    val isAvoid = activeGuide.category == GuideCategory.MUST_AVOID
 
     Column(
         modifier = Modifier
@@ -215,7 +269,7 @@ fun LearnMoreScreen(
 
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                                     Text(
-                                        text = guide.arabicTitle,
+                                        text = activeGuide.arabicTitle,
                                         fontFamily = AmiriFontFamily,
                                         fontSize = 30.sp,
                                         lineHeight = 44.sp,
@@ -226,7 +280,7 @@ fun LearnMoreScreen(
                                 }
 
                                 Text(
-                                    text = guide.title,
+                                    text = activeGuide.title,
                                     style = MaterialTheme.typography.headlineSmall,
                                     color = MaterialTheme.colorScheme.onPrimary,
                                     fontWeight = FontWeight.Bold,
@@ -234,19 +288,19 @@ fun LearnMoreScreen(
                                 )
 
                                 Text(
-                                    text = guide.subtitle,
+                                    text = activeGuide.subtitle,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.86f),
                                     textAlign = TextAlign.Center
                                 )
 
-                                if (guide.verses.isNotEmpty()) {
+                                if (activeGuide.verses.isNotEmpty()) {
                                     Spacer(Modifier.height(2.dp))
                                     FlowRow(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                                         verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        guide.verses.forEach { v ->
+                                        activeGuide.verses.forEach { v ->
                                             Surface(
                                                 shape = RoundedCornerShape(999.dp),
                                                 color = Color.White.copy(alpha = 0.14f)
@@ -260,6 +314,71 @@ fun LearnMoreScreen(
                                                 )
                                             }
                                         }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Translation status pill (non-English only)
+                if (lang != AppLanguage.EN && (isTranslating || translationError != null)) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (translationError != null) {
+                                MaterialTheme.colorScheme.errorContainer
+                            } else {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                if (translationError != null) {
+                                    MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
+                                } else {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                                }
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("learn_more_translate_status")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                if (isTranslating) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = ui.translatingLabel,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                } else if (translationError != null) {
+                                    Text(
+                                        text = translationError.orEmpty(),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(
+                                        onClick = { retryNonce += 1 },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("learn_more_translate_retry")
+                                    ) {
+                                        Text(
+                                            text = ui.translationRetry,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     }
                                 }
                             }
@@ -291,7 +410,7 @@ fun LearnMoreScreen(
                                 title = ui.overviewTitle
                             )
                             Text(
-                                text = guide.overview,
+                                text = activeGuide.overview,
                                 style = MaterialTheme.typography.bodyMedium,
                                 lineHeight = 23.sp,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -301,7 +420,7 @@ fun LearnMoreScreen(
                 }
 
                 // Authentic Quranic Verses Section
-                if (guide.verses.isNotEmpty()) {
+                if (activeGuide.verses.isNotEmpty()) {
                     item {
                         SectionIconHeading(
                             icon = {
@@ -316,13 +435,13 @@ fun LearnMoreScreen(
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                         )
                     }
-                    items(items = guide.verses, key = { it.ref }) { verse ->
+                    itemsIndexed(items = activeGuide.verses, key = { idx, v -> "v_${idx}_${v.ref}" }) { _, verse ->
                         GuideVerseCard(verse = verse, lessonLabel = ui.lessonLabel)
                     }
                 }
 
                 // Contemporary Scenarios
-                if (guide.scenarios.isNotEmpty()) {
+                if (activeGuide.scenarios.isNotEmpty()) {
                     item {
                         SectionIconHeading(
                             icon = {
@@ -337,13 +456,13 @@ fun LearnMoreScreen(
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                         )
                     }
-                    items(items = guide.scenarios, key = { "${it.context}_${it.title}" }) { scenario ->
+                    itemsIndexed(items = activeGuide.scenarios, key = { idx, _ -> "s_${idx}" }) { _, scenario ->
                         GuideScenarioCard(scenario = scenario, howToRespond = ui.howToRespond)
                     }
                 }
 
                 // Practical Steps Card
-                if (guide.practicalSteps.isNotEmpty()) {
+                if (activeGuide.practicalSteps.isNotEmpty()) {
                     item {
                         Surface(
                             shape = RoundedCornerShape(22.dp),
@@ -366,7 +485,7 @@ fun LearnMoreScreen(
                                     },
                                     title = ui.stepsTitle
                                 )
-                                guide.practicalSteps.forEachIndexed { idx, step ->
+                                activeGuide.practicalSteps.forEachIndexed { idx, step ->
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         verticalAlignment = Alignment.Top
@@ -399,7 +518,7 @@ fun LearnMoreScreen(
                 }
 
                 // Gentle Reset Box (Must-Avoids)
-                if (guide.resetNote.isNotBlank()) {
+                if (activeGuide.resetNote.isNotBlank()) {
                     item {
                         Surface(
                             shape = RoundedCornerShape(22.dp),
@@ -424,7 +543,7 @@ fun LearnMoreScreen(
                                     tint = MaterialTheme.colorScheme.onErrorContainer
                                 )
                                 Text(
-                                    text = guide.resetNote,
+                                    text = activeGuide.resetNote,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onErrorContainer
                                 )

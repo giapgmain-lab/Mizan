@@ -27,7 +27,10 @@ const LM_EN = {
   cat_siyam: "Ramadan • Siyam",
   cat_quran: "Ramadan • Quran",
   cat_zakat: "Ramadan • Zakat & Charity",
-  cat_focus: "Daily Focus Action"
+  cat_focus: "Daily Focus Action",
+  translating_label: "Translating guide (Quranic verses remain in English)…",
+  translation_retry: "Retry",
+  translation_note: "Quranic verses stay in Arabic and English."
 };
 
 const LM_LOCALES = {
@@ -44,7 +47,17 @@ const LM_LOCALES = {
     closing_title: "والله أعلم",
     closing_body:
       "يشارك الوزن هذه التأملات لدعم الوعي اليومي فقط. نشجعك بصدق على قراءة القرآن الكريم مباشرة وتدبّر آياته والتحقق بنفسك.",
-    return_today: "العودة إلى قائمة اليوم"
+    return_today: "العودة إلى قائمة اليوم",
+    cat_prayer: "صلاة يومية",
+    cat_must_do: "واجب يومي",
+    cat_must_avoid: "حد يجب تجنبه",
+    cat_siyam: "رمضان • صيام",
+    cat_quran: "رمضان • قرآن",
+    cat_zakat: "رمضان • زكاة وصدقة",
+    cat_focus: "تركيز اليوم",
+    translating_label: "جارٍ ترجمة الدليل (تبقى الآيات القرآنية بالعربية والإنجليزية)…",
+    translation_retry: "إعادة المحاولة",
+    translation_note: "تبقى الآيات القرآنية بالعربية والإنجليزية."
   },
   ur: {
     learn_more: "مزید جانیں",
@@ -59,7 +72,17 @@ const LM_LOCALES = {
     closing_title: "اور اللہ بہتر جانتا ہے",
     closing_body:
       "الوزن یہ رہنمائی صرف روزمرہ شعور میں مدد کے لیے پیش کرتا ہے۔ ہم آپ کو تلقین کرتے ہیں کہ آپ خود بھی قرآنِ مجید کا مطالعہ اور تدبر کریں۔",
-    return_today: "آج کی فہرست پر واپس جائیں"
+    return_today: "آج کی فہرست پر واپس جائیں",
+    cat_prayer: "روزانہ نماز",
+    cat_must_do: "روزانہ فرض / عمل",
+    cat_must_avoid: "ممنوع حد",
+    cat_siyam: "رمضان • صیام",
+    cat_quran: "رمضان • قرآن",
+    cat_zakat: "رمضان • زکوٰۃ و خیرات",
+    cat_focus: "آج کا ہدف",
+    translating_label: "رہنما کا ترجمہ ہو رہا ہے (قرآنی آیات انگریزی میں رہیں گی)…",
+    translation_retry: "دوبارہ کوشش کریں",
+    translation_note: "قرآنی آیات عربی اور انگریزی میں رہتی ہیں۔"
   },
   fa: {
     learn_more: "بیشتر بدانید",
@@ -74,7 +97,17 @@ const LM_LOCALES = {
     closing_title: "و خداوند داناتر است",
     closing_body:
       "الوزن این تأملات را تنها برای تقویت آگاهی روزانه ارائه می‌کند. صمیمانه توصیه می‌کنیم خودتان نیز مستقیماً قرآن را بخوانید و تدبر کنید.",
-    return_today: "بازگشت به فهرست امروز"
+    return_today: "بازگشت به فهرست امروز",
+    cat_prayer: "نماز روزانه",
+    cat_must_do: "تکلیف روزانه",
+    cat_must_avoid: "مرز پرهیز",
+    cat_siyam: "رمضان • روزه",
+    cat_quran: "رمضان • قرآن",
+    cat_zakat: "رمضان • زکات و انفاق",
+    cat_focus: "تمرکز امروز",
+    translating_label: "در حال ترجمه راهنما (آیات قرآن به انگلیسی باقی می‌مانند)…",
+    translation_retry: "تلاش مجدد",
+    translation_note: "آیات قرآن به عربی و انگلیسی باقی می‌مانند."
   },
   bn: {
     learn_more: "আরও জানুন",
@@ -89,7 +122,17 @@ const LM_LOCALES = {
     closing_title: "আর আল্লাহই সবচেয়ে ভালো জানেন",
     closing_body:
       "এলওয়াজন কেবল দৈনন্দিন সচেতনতা বাড়াতে এই ভাবনাগুলো তুলে ধরে। আমরা আপনাকে আন্তরিকভাবে অনুরোধ করি, আপনি নিজেও সরাসরি কুরআন পড়ুন এবং চিন্তা করুন।",
-    return_today: "আজকের তালিকায় ফিরে যান"
+    return_today: "আজকের তালিকায় ফিরে যান",
+    cat_prayer: "দৈনিক নামাজ",
+    cat_must_do: "অবশ্য করণীয়",
+    cat_must_avoid: "বর্জনীয় সীমা",
+    cat_siyam: "রমজান • সিয়াম",
+    cat_quran: "রমজান • কুরআন",
+    cat_zakat: "রমজান • যাকাত ও দান",
+    cat_focus: "আজকের ফোকাস",
+    translating_label: "বিস্তারিত নির্দেশিকা অনুবাদ হচ্ছে (কুরআনের আয়াত ইংরেজিতে থাকবে)…",
+    translation_retry: "আবার চেষ্টা করুন",
+    translation_note: "কুরআনের আয়াত আরবি ও ইংরেজিতে রাখা হয়েছে।"
   },
   id: {
     learn_more: "Pelajari Lebih Lanjut",
@@ -104,7 +147,17 @@ const LM_LOCALES = {
     closing_title: "Dan Allah Maha Mengetahui",
     closing_body:
       "Elwazn membagikan refleksi ini untuk membantu kesadaran harian. Kami sangat menganjurkan Anda untuk membaca dan merenungi Al-Qur'an secara langsung.",
-    return_today: "Kembali ke Daftar Hari Ini"
+    return_today: "Kembali ke Daftar Hari Ini",
+    cat_prayer: "Salat Harian",
+    cat_must_do: "Kewajiban Harian",
+    cat_must_avoid: "Batasan Dihindari",
+    cat_siyam: "Ramadan • Siyam",
+    cat_quran: "Ramadan • Al-Qur'an",
+    cat_zakat: "Ramadan • Zakat & Sedekah",
+    cat_focus: "Fokus Hari Ini",
+    translating_label: "Menerjemahkan panduan (ayat Al-Qur'an tetap dalam bahasa Inggris)…",
+    translation_retry: "Coba lagi",
+    translation_note: "Ayat Al-Qur'an tetap dalam bahasa Arab & Inggris."
   },
   ms: {
     learn_more: "Ketahui Lebih Lanjut",
@@ -119,7 +172,17 @@ const LM_LOCALES = {
     closing_title: "Dan Allah Lebih Mengetahui",
     closing_body:
       "Elwazn berkongsi renungan ini untuk membantu kesedaran harian. Kami menggalakkan anda membaca dan meneliti al-Quran secara langsung sendiri.",
-    return_today: "Kembali ke Senarai Hari Ini"
+    return_today: "Kembali ke Senarai Hari Ini",
+    cat_prayer: "Solat Harian",
+    cat_must_do: "Kewajipan Harian",
+    cat_must_avoid: "Batasan Dijauhi",
+    cat_siyam: "Ramadan • Siyam",
+    cat_quran: "Ramadan • al-Quran",
+    cat_zakat: "Ramadan • Zakat & Sedekah",
+    cat_focus: "Fokus Hari Ini",
+    translating_label: "Menterjemah panduan (ayat al-Quran kekal dalam bahasa Inggeris)…",
+    translation_retry: "Cuba lagi",
+    translation_note: "Ayat al-Quran kekal dalam bahasa Arab & Inggeris."
   },
   tr: {
     learn_more: "Daha Fazla Bilgi",
@@ -134,7 +197,17 @@ const LM_LOCALES = {
     closing_title: "En İyisini Allah Bilir",
     closing_body:
       "Elwazn bu hatırlatmaları yalnızca günlük farkındalığa destek olmak için paylaşır. Kur'an'ı doğrudan kendinizin de okuyup düşünmesini içtenlikle öneririz.",
-    return_today: "Bugünün Listesine Dön"
+    return_today: "Bugünün Listesine Dön",
+    cat_prayer: "Günlük Namaz",
+    cat_must_do: "Günlük Sorumluluk",
+    cat_must_avoid: "Kaçınılacak Sınır",
+    cat_siyam: "Ramazan • Sıyam",
+    cat_quran: "Ramazan • Kur'an",
+    cat_zakat: "Ramazan • Zekât ve Yardım",
+    cat_focus: "Günün Odağı",
+    translating_label: "Rehber çevriliyor (Kur'an ayetleri İngilizce kalır)…",
+    translation_retry: "Tekrar dene",
+    translation_note: "Kur'an ayetleri Arapça ve İngilizce olarak korunur."
   },
   fr: {
     learn_more: "En savoir plus",
@@ -149,7 +222,17 @@ const LM_LOCALES = {
     closing_title: "Et Allah sait mieux",
     closing_body:
       "Elwazn partage ces réflexions pour soutenir votre vigilance quotidienne. Nous vous encourageons vivement à lire et méditer directement le Coran par vous-même.",
-    return_today: "Retour à la liste du jour"
+    return_today: "Retour à la liste du jour",
+    cat_prayer: "Prière quotidienne",
+    cat_must_do: "Obligation quotidienne",
+    cat_must_avoid: "Limite à éviter",
+    cat_siyam: "Ramadan • Siyam",
+    cat_quran: "Ramadan • Coran",
+    cat_zakat: "Ramadan • Zakat & Charité",
+    cat_focus: "Focus du jour",
+    translating_label: "Traduction du guide en cours (les versets restent en anglais)…",
+    translation_retry: "Réessayer",
+    translation_note: "Les versets du Coran restent en arabe et en anglais."
   },
   es: {
     learn_more: "Aprender más",
@@ -164,7 +247,17 @@ const LM_LOCALES = {
     closing_title: "Y Dios sabe mejor",
     closing_body:
       "Elwazn comparte estas reflexiones para apoyar tu conciencia diaria. Te animamos sinceramente a leer y reflexionar directamente en el Corán por ti mismo.",
-    return_today: "Volver a la lista de hoy"
+    return_today: "Volver a la lista de hoy",
+    cat_prayer: "Oración diaria",
+    cat_must_do: "Deber diario",
+    cat_must_avoid: "Límite a evitar",
+    cat_siyam: "Ramadán • Siyam",
+    cat_quran: "Ramadán • Corán",
+    cat_zakat: "Ramadán • Zakat y caridad",
+    cat_focus: "Enfoque de hoy",
+    translating_label: "Traduciendo la guía (los versículos permanecen en inglés)…",
+    translation_retry: "Reintentar",
+    translation_note: "Los versículos del Corán permanecen en árabe e inglés."
   },
   hi: {
     learn_more: "और जानें",
@@ -179,7 +272,17 @@ const LM_LOCALES = {
     closing_title: "और अल्लाह ही सबसे बेहतर जानता है",
     closing_body:
       "एलवाज़्न ये विचार केवल दैनिक जागरूकता के लिए साझा करता है। हम आपको प्रेरित करते हैं कि आप स्वयं भी सीधे क़ुरआन पढ़ें और मनन करें।",
-    return_today: "आज की सूची पर लौटें"
+    return_today: "आज की सूची पर लौटें",
+    cat_prayer: "दैनिक नमाज़",
+    cat_must_do: "दैनिक कर्तव्य",
+    cat_must_avoid: "बचने की सीमा",
+    cat_siyam: "रमज़ान • सियाम",
+    cat_quran: "रमज़ान • क़ुरआन",
+    cat_zakat: "रमज़ान • ज़कात व दान",
+    cat_focus: "आज का फोकस",
+    translating_label: "मार्गदर्शिका का अनुवाद हो रहा है (क़ुरआन की आयतें अंग्रेज़ी में रहेंगी)…",
+    translation_retry: "पुनः प्रयास करें",
+    translation_note: "क़ुरआन की आयतें अरबी और अंग्रेज़ी में रखी गई हैं।"
   },
   zh: {
     learn_more: "了解更多",
@@ -194,7 +297,17 @@ const LM_LOCALES = {
     closing_title: "真主至知",
     closing_body:
       "Elwazn 分享这些反思旨在帮助日常省察。我们诚挚鼓励您亲自直接阅读并思考《古兰经》。",
-    return_today: "返回今日清单"
+    return_today: "返回今日清单",
+    cat_prayer: "每日礼拜",
+    cat_must_do: "每日必行",
+    cat_must_avoid: "每日禁忌",
+    cat_siyam: "斋月 • 斋戒",
+    cat_quran: "斋月 • 古兰经",
+    cat_zakat: "斋月 • 天课与施舍",
+    cat_focus: "今日重点",
+    translating_label: "正在翻译指南（《古兰经》经文保留英文）…",
+    translation_retry: "重试",
+    translation_note: "《古兰经》经文保留阿拉伯文与英文。"
   },
   ru: {
     learn_more: "Подробнее",
@@ -209,7 +322,17 @@ const LM_LOCALES = {
     closing_title: "А Аллах знает лучше",
     closing_body:
       "Elwazn делится этими размышлениями лишь для поддержки ежедневной осознанности. Мы искренне советуем вам также самостоятельно читать и изучать Коран.",
-    return_today: "Вернуться к списку на сегодня"
+    return_today: "Вернуться к списку на сегодня",
+    cat_prayer: "Ежедневная молитва",
+    cat_must_do: "Обязанность на день",
+    cat_must_avoid: "Граница запрета",
+    cat_siyam: "Рамадан • Пост",
+    cat_quran: "Рамадан • Коран",
+    cat_zakat: "Рамадан • Закят и милостыня",
+    cat_focus: "Фокус дня",
+    translating_label: "Переводим руководство (аяты Корана остаются на английском)…",
+    translation_retry: "Повторить",
+    translation_note: "Аяты Корана сохраняются на арабском и английском."
   },
   pt: {
     learn_more: "Saiba mais",
@@ -224,7 +347,17 @@ const LM_LOCALES = {
     closing_title: "E Deus sabe melhor",
     closing_body:
       "O Elwazn compartilha essas reflexões para apoiar a consciência diária. Encorajamos você a também ler e refletir diretamente sobre o Alcorão por conta própria.",
-    return_today: "Voltar à lista de hoje"
+    return_today: "Voltar à lista de hoje",
+    cat_prayer: "Oração diária",
+    cat_must_do: "Dever diário",
+    cat_must_avoid: "Limite a evitar",
+    cat_siyam: "Ramadã • Siyam",
+    cat_quran: "Ramadã • Alcorão",
+    cat_zakat: "Ramadã • Zakat e caridade",
+    cat_focus: "Foco de hoje",
+    translating_label: "Traduzindo o guia (os versículos permanecem em inglês)…",
+    translation_retry: "Tentar novamente",
+    translation_note: "Os versículos do Alcorão ficam em árabe e inglês."
   },
   de: {
     learn_more: "Mehr erfahren",
@@ -239,7 +372,17 @@ const LM_LOCALES = {
     closing_title: "Und Allah weiß es am besten",
     closing_body:
       "Elwazn teilt diese Impulse zur täglichen Achtsamkeit. Wir ermutigen dich herzlich, den Koran auch selbst direkt zu lesen und zu reflektieren.",
-    return_today: "Zurück zur heutigen Liste"
+    return_today: "Zurück zur heutigen Liste",
+    cat_prayer: "Tägliches Gebet",
+    cat_must_do: "Tägliche Pflicht",
+    cat_must_avoid: "Zu vermeidende Grenze",
+    cat_siyam: "Ramadan • Siyam",
+    cat_quran: "Ramadan • Koran",
+    cat_zakat: "Ramadan • Zakat & Spende",
+    cat_focus: "Tagesfokus",
+    translating_label: "Leitfaden wird übersetzt (Koranverse bleiben auf Englisch)…",
+    translation_retry: "Erneut versuchen",
+    translation_note: "Koranverse bleiben auf Arabisch und Englisch."
   },
   sw: {
     learn_more: "Jifunze Zaidi",
@@ -254,7 +397,17 @@ const LM_LOCALES = {
     closing_title: "Na Mwenyezi Mungu Ndie Mjuzi Zaidi",
     closing_body:
       "Elwazn inashiriki tafakari hizi kusaidia uangalifu wa kila siku. Tunakuhimiza pia usome na kutafakari Qur'ani moja kwa moja wewe mwenyewe.",
-    return_today: "Rudi kwenye Orodha ya Leo"
+    return_today: "Rudi kwenye Orodha ya Leo",
+    cat_prayer: "Swala ya Kila Siku",
+    cat_must_do: "Wajibu wa Kila Siku",
+    cat_must_avoid: "Mpaka wa Kuepuka",
+    cat_siyam: "Ramadhani • Siyam",
+    cat_quran: "Ramadhani • Qur'ani",
+    cat_zakat: "Ramadhani • Zaka na Sadaka",
+    cat_focus: "Lengo la Leo",
+    translating_label: "Inatafsiri mwongozo (aya za Qur'ani zinabaki kwa Kiingereza)…",
+    translation_retry: "Jaribu tena",
+    translation_note: "Aya za Qur'ani zinabaki kwa Kiarabu na Kiingereza."
   },
   ha: {
     learn_more: "Ƙara Sani",
@@ -269,7 +422,17 @@ const LM_LOCALES = {
     closing_title: "Kuma Allah Shi Ne Mafi Sani",
     closing_body:
       "Elwazn tana raba waɗannan tunani ne don taimakon kulawa ta yau da kullum. Muna ƙarfafa ka kai ma ka karanta Alkur'ani kai tsaye ka yi tunani.",
-    return_today: "Koma Jerin Yau"
+    return_today: "Koma Jerin Yau",
+    cat_prayer: "Sallar Yau da Kullum",
+    cat_must_do: "Abin da Ake Bukata",
+    cat_must_avoid: "Iyakar da Ake Guje",
+    cat_siyam: "Ramadan • Azumi",
+    cat_quran: "Ramadan • Alkur'ani",
+    cat_zakat: "Ramadan • Zakka da Sadaka",
+    cat_focus: "Mayar da Hankali",
+    translating_label: "Ana fassara jagora (ayoyin Alkur'ani suna nan da Turanci)…",
+    translation_retry: "Sake gwadawa",
+    translation_note: "Ayoyin Alkur'ani suna nan da Larabci da Turanci."
   },
   ps: {
     learn_more: "نور معلومات",
@@ -284,7 +447,17 @@ const LM_LOCALES = {
     closing_title: "او الله ښه پوهېږي",
     closing_body:
       "الوزن دا څرګندونې يوازې د ورځني پام لپاره شریکوي. موږ تاسې هڅوو چې پخپله هم قرآن کریم مستقیم ولولئ او تدبر پکې وکړئ.",
-    return_today: "د نن لېست ته ستنېدل"
+    return_today: "د نن لېست ته ستنېدل",
+    cat_prayer: "ورځنی لمونځ",
+    cat_must_do: "ورځنۍ دنده",
+    cat_must_avoid: "د پرهېز پوله",
+    cat_siyam: "روژه • صیام",
+    cat_quran: "روژه • قرآن",
+    cat_zakat: "روژه • زکات او صدقه",
+    cat_focus: "د نن تمرکز",
+    translating_label: "لارښود ژباړل کېږي (قرآني آیاتونه په انګلیسي پاتې کېږي)…",
+    translation_retry: "بیا هڅه وکړئ",
+    translation_note: "قرآني آیاتونه په عربي او انګلیسي پاتې کېږي."
   },
   uz: {
     learn_more: "Batafsil",
@@ -299,7 +472,17 @@ const LM_LOCALES = {
     closing_title: "Alloh eng yaxshi Biluvchidir",
     closing_body:
       "Elwazn bu mulohazalarni kundalik hushyorlik uchun ulashadi. Sizni ham Qur'onni bevosita o'zingiz o'qib, tafakkur qilishga chorlaymiz.",
-    return_today: "Bugungi ro'yxatga qaytish"
+    return_today: "Bugungi ro'yxatga qaytish",
+    cat_prayer: "Kundalik namoz",
+    cat_must_do: "Kundalik vazifa",
+    cat_must_avoid: "Saqlanish chegarasi",
+    cat_siyam: "Ramazon • Ro'za",
+    cat_quran: "Ramazon • Qur'on",
+    cat_zakat: "Ramazon • Zakot va sadaqa",
+    cat_focus: "Bugungi e'tibor",
+    translating_label: "Qo'llanma tarjima qilinmoqda (Qur'on oyatlari ingliz tilida qoladi)…",
+    translation_retry: "Qayta urinish",
+    translation_note: "Qur'on oyatlari arab va ingliz tilida saqlanadi."
   },
   ta: {
     learn_more: "மேலும் அறிக",
@@ -314,7 +497,17 @@ const LM_LOCALES = {
     closing_title: "அல்லாஹ்வே மிக அறிந்தவன்",
     closing_body:
       "தினசரி விழிப்புணர்வுக்காக மட்டுமே Elwazn இந்தச் சிந்தனைகளைப் பகிர்கிறது. நீங்களும் நேரடியாக குர்ஆனைப் படித்துச் சிந்திக்குமாறு அன்புடன் கேட்டுக்கொள்கிறோம்.",
-    return_today: "இன்றைய பட்டியலுக்குத் திரும்புக"
+    return_today: "இன்றைய பட்டியலுக்குத் திரும்புக",
+    cat_prayer: "தினசரி தொழுகை",
+    cat_must_do: "தினசரி கடமை",
+    cat_must_avoid: "தவிர்க்க வேண்டிய எல்லை",
+    cat_siyam: "ரமலான் • நோன்பு",
+    cat_quran: "ரமலான் • குர்ஆன்",
+    cat_zakat: "ரமலான் • ஜகாத் & தர்மம்",
+    cat_focus: "இன்றைய கவனம்",
+    translating_label: "வழிகாட்டி மொழிபெயர்க்கப்படுகிறது (குர்ஆன் வசனங்கள் ஆங்கிலத்தில் இருக்கும்)…",
+    translation_retry: "மீண்டும் முயல்க",
+    translation_note: "குர்ஆன் வசனங்கள் அரபு மற்றும் ஆங்கிலத்தில் வைக்கப்படுகின்றன."
   }
 };
 
@@ -379,10 +572,11 @@ function makeNode(tag, className, text) {
   return n;
 }
 
-export function renderLearnMoreView(container, guide, lang, onBack) {
+export function renderLearnMoreView(container, guide, lang, onBack, options = {}) {
   while (container.firstChild) container.removeChild(container.firstChild);
   const isAvoid = guide.categoryKey === "must_avoid";
   const catLabel = lmText(lang, `cat_${guide.categoryKey}`) || guide.categoryLabel;
+  const { isTranslating = false, error = "", onRetry = null } = options;
 
   // Persistent sticky top bar
   const topBar = makeNode("header", "lm-topbar");
@@ -416,6 +610,25 @@ export function renderLearnMoreView(container, guide, lang, onBack) {
     hero.appendChild(refsRow);
   }
   main.appendChild(hero);
+
+  // Subtle translation status or retry bar (for non-English languages)
+  if (lang && lang !== "en" && (isTranslating || error)) {
+    const statusBar = makeNode("div", `lm-translate-bar${error ? " error" : ""}`);
+    if (isTranslating) {
+      const spinner = makeNode("span", "lm-spinner");
+      spinner.setAttribute("aria-hidden", "true");
+      statusBar.append(spinner, makeNode("span", "lm-translate-text", lmText(lang, "translating_label")));
+    } else if (error) {
+      statusBar.appendChild(makeNode("span", "lm-translate-text", error));
+      if (typeof onRetry === "function") {
+        const retryBtn = makeNode("button", "lm-retry-btn", lmText(lang, "translation_retry"));
+        retryBtn.type = "button";
+        retryBtn.addEventListener("click", onRetry);
+        statusBar.appendChild(retryBtn);
+      }
+    }
+    main.appendChild(statusBar);
+  }
 
   // Overview card
   const ov = makeNode("section", "lm-card");

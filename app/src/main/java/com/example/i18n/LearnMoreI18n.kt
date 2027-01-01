@@ -20,7 +20,10 @@ data class LearnMoreUiStrings(
     val catSiyam: String = "Ramadan • Siyam",
     val catQuran: String = "Ramadan • Quran",
     val catZakat: String = "Ramadan • Zakat & Charity",
-    val catFocus: String = "Daily Focus Action"
+    val catFocus: String = "Daily Focus Action",
+    val translatingLabel: String = "Translating guide (Quranic verses remain in English)…",
+    val translationRetry: String = "Retry",
+    val translationFallbackNote: String = "Quranic verses stay in Arabic and English."
 )
 
 object LearnMoreI18n {
@@ -45,7 +48,10 @@ object LearnMoreI18n {
             catSiyam = "رمضان • صيام",
             catQuran = "رمضان • قرآن",
             catZakat = "رمضان • زكاة وصدقة",
-            catFocus = "تركيز اليوم"
+            catFocus = "تركيز اليوم",
+            translatingLabel = "جارٍ ترجمة الدليل (تبقى الآيات القرآنية بالعربية والإنجليزية)…",
+            translationRetry = "إعادة المحاولة",
+            translationFallbackNote = "تبقى الآيات القرآنية بالعربية والإنجليزية."
         ),
         AppLanguage.UR to LearnMoreUiStrings(
             learnMore = "مزید جانیں",
@@ -66,7 +72,10 @@ object LearnMoreI18n {
             catSiyam = "رمضان • صیام",
             catQuran = "رمضان • قرآن",
             catZakat = "رمضان • زکوٰۃ و خیرات",
-            catFocus = "آج کا ہدف"
+            catFocus = "آج کا ہدف",
+            translatingLabel = "رہنما کا ترجمہ ہو رہا ہے (قرآنی آیات انگریزی میں رہیں گی)…",
+            translationRetry = "دوبارہ کوشش کریں",
+            translationFallbackNote = "قرآنی آیات عربی اور انگریزی میں رہتی ہیں۔"
         ),
         AppLanguage.FA to LearnMoreUiStrings(
             learnMore = "بیشتر بدانید",
@@ -87,7 +96,10 @@ object LearnMoreI18n {
             catSiyam = "رمضان • روزه",
             catQuran = "رمضان • قرآن",
             catZakat = "رمضان • زکات و انفاق",
-            catFocus = "تمرکز امروز"
+            catFocus = "تمرکز امروز",
+            translatingLabel = "در حال ترجمه راهنما (آیات قرآن به انگلیسی باقی می‌مانند)…",
+            translationRetry = "تلاش مجدد",
+            translationFallbackNote = "آیات قرآن به عربی و انگلیسی باقی می‌مانند."
         ),
         AppLanguage.BN to LearnMoreUiStrings(
             learnMore = "আরও জানুন",
@@ -108,7 +120,10 @@ object LearnMoreI18n {
             catSiyam = "রমজান • সিয়াম",
             catQuran = "রমজান • কুরআন",
             catZakat = "রমজান • যাকাত ও দান",
-            catFocus = "আজকের ফোকাস"
+            catFocus = "আজকের ফোকাস",
+            translatingLabel = "বিস্তারিত নির্দেশিকা অনুবাদ হচ্ছে (কুরআনের আয়াত ইংরেজিতে থাকবে)…",
+            translationRetry = "আবার চেষ্টা করুন",
+            translationFallbackNote = "কুরআনের আয়াত আরবি ও ইংরেজিতে রাখা হয়েছে।"
         ),
         AppLanguage.ID to LearnMoreUiStrings(
             learnMore = "Pelajari Lebih Lanjut",
@@ -129,7 +144,10 @@ object LearnMoreI18n {
             catSiyam = "Ramadan • Siyam",
             catQuran = "Ramadan • Al-Qur'an",
             catZakat = "Ramadan • Zakat & Sedekah",
-            catFocus = "Fokus Hari Ini"
+            catFocus = "Fokus Hari Ini",
+            translatingLabel = "Menerjemahkan panduan (ayat Al-Qur'an tetap dalam bahasa Inggris)…",
+            translationRetry = "Coba lagi",
+            translationFallbackNote = "Ayat Al-Qur'an tetap dalam bahasa Arab & Inggris."
         ),
         AppLanguage.MS to LearnMoreUiStrings(
             learnMore = "Ketahui Lebih Lanjut",
@@ -150,7 +168,10 @@ object LearnMoreI18n {
             catSiyam = "Ramadan • Siyam",
             catQuran = "Ramadan • al-Quran",
             catZakat = "Ramadan • Zakat & Sedekah",
-            catFocus = "Fokus Hari Ini"
+            catFocus = "Fokus Hari Ini",
+            translatingLabel = "Menterjemah panduan (ayat al-Quran kekal dalam bahasa Inggeris)…",
+            translationRetry = "Cuba lagi",
+            translationFallbackNote = "Ayat al-Quran kekal dalam bahasa Arab & Inggeris."
         ),
         AppLanguage.TR to LearnMoreUiStrings(
             learnMore = "Daha Fazla Bilgi",
@@ -171,7 +192,10 @@ object LearnMoreI18n {
             catSiyam = "Ramazan • Sıyam",
             catQuran = "Ramazan • Kur'an",
             catZakat = "Ramazan • Zekât ve Yardım",
-            catFocus = "Günün Odağı"
+            catFocus = "Günün Odağı",
+            translatingLabel = "Rehber çevriliyor (Kur'an ayetleri İngilizce kalır)…",
+            translationRetry = "Tekrar dene",
+            translationFallbackNote = "Kur'an ayetleri Arapça ve İngilizce olarak korunur."
         ),
         AppLanguage.FR to LearnMoreUiStrings(
             learnMore = "En savoir plus",
@@ -192,7 +216,10 @@ object LearnMoreI18n {
             catSiyam = "Ramadan • Siyam",
             catQuran = "Ramadan • Coran",
             catZakat = "Ramadan • Zakat & Charité",
-            catFocus = "Focus du jour"
+            catFocus = "Focus du jour",
+            translatingLabel = "Traduction du guide en cours (les versets restent en anglais)…",
+            translationRetry = "Réessayer",
+            translationFallbackNote = "Les versets du Coran restent en arabe et en anglais."
         ),
         AppLanguage.ES to LearnMoreUiStrings(
             learnMore = "Aprender más",
@@ -213,7 +240,10 @@ object LearnMoreI18n {
             catSiyam = "Ramadán • Siyam",
             catQuran = "Ramadán • Corán",
             catZakat = "Ramadán • Zakat y caridad",
-            catFocus = "Enfoque de hoy"
+            catFocus = "Enfoque de hoy",
+            translatingLabel = "Traduciendo la guía (los versículos permanecen en inglés)…",
+            translationRetry = "Reintentar",
+            translationFallbackNote = "Los versículos del Corán permanecen en árabe e inglés."
         ),
         AppLanguage.HI to LearnMoreUiStrings(
             learnMore = "और जानें",
@@ -234,7 +264,10 @@ object LearnMoreI18n {
             catSiyam = "रमज़ान • सियाम",
             catQuran = "रमज़ान • क़ुरआन",
             catZakat = "रमज़ान • ज़कात व दान",
-            catFocus = "आज का फोकस"
+            catFocus = "आज का फोकस",
+            translatingLabel = "मार्गदर्शिका का अनुवाद हो रहा है (क़ुरआन की आयतें अंग्रेज़ी में रहेंगी)…",
+            translationRetry = "पुनः प्रयास करें",
+            translationFallbackNote = "क़ुरआन की आयतें अरबी और अंग्रेज़ी में रखी गई हैं।"
         ),
         AppLanguage.ZH to LearnMoreUiStrings(
             learnMore = "了解更多",
@@ -248,7 +281,17 @@ object LearnMoreI18n {
             resetTitle = "如有疏失 — 平静重新开始",
             closingTitle = "真主至知",
             closingBody = "Elwazn 分享这些反思旨在帮助日常省察。我们诚挚鼓励您亲自直接阅读并思考《古兰经》。",
-            returnToday = "返回今日清单"
+            returnToday = "返回今日清单",
+            catPrayer = "每日礼拜",
+            catMustDo = "每日必行",
+            catMustAvoid = "每日禁忌",
+            catSiyam = "斋月 • 斋戒",
+            catQuran = "斋月 • 古兰经",
+            catZakat = "斋月 • 天课与施舍",
+            catFocus = "今日重点",
+            translatingLabel = "正在翻译指南（《古兰经》经文保留英文）…",
+            translationRetry = "重试",
+            translationFallbackNote = "《古兰经》经文保留阿拉伯文与英文。"
         ),
         AppLanguage.RU to LearnMoreUiStrings(
             learnMore = "Подробнее",
@@ -262,7 +305,17 @@ object LearnMoreI18n {
             resetTitle = "Если оступились — спокойное обновление",
             closingTitle = "А Аллах знает лучше",
             closingBody = "Elwazn делится этими размышлениями лишь для поддержки ежедневной осознанности. Мы искренне советуем вам также самостоятельно читать и изучать Коран.",
-            returnToday = "Вернуться к списку на сегодня"
+            returnToday = "Вернуться к списку на сегодня",
+            catPrayer = "Ежедневная молитва",
+            catMustDo = "Обязанность на день",
+            catMustAvoid = "Граница запрета",
+            catSiyam = "Рамадан • Пост",
+            catQuran = "Рамадан • Коран",
+            catZakat = "Рамадан • Закят и милостыня",
+            catFocus = "Фокус дня",
+            translatingLabel = "Переводим руководство (аяты Корана остаются на английском)…",
+            translationRetry = "Повторить",
+            translationFallbackNote = "Аяты Корана сохраняются на арабском и английском."
         ),
         AppLanguage.PT to LearnMoreUiStrings(
             learnMore = "Saiba mais",
@@ -276,7 +329,17 @@ object LearnMoreI18n {
             resetTitle = "Se houver deslize — Recomeço sereno",
             closingTitle = "E Deus sabe melhor",
             closingBody = "O Elwazn compartilha essas reflexões para apoiar a consciência diária. Encorajamos você a também ler e refletir diretamente sobre o Alcorão por conta própria.",
-            returnToday = "Voltar à lista de hoje"
+            returnToday = "Voltar à lista de hoje",
+            catPrayer = "Oração diária",
+            catMustDo = "Dever diário",
+            catMustAvoid = "Limite a evitar",
+            catSiyam = "Ramadã • Siyam",
+            catQuran = "Ramadã • Alcorão",
+            catZakat = "Ramadã • Zakat e caridade",
+            catFocus = "Foco de hoje",
+            translatingLabel = "Traduzindo o guia (os versículos permanecem em inglês)…",
+            translationRetry = "Tentar novamente",
+            translationFallbackNote = "Os versículos do Alcorão ficam em árabe e inglês."
         ),
         AppLanguage.DE to LearnMoreUiStrings(
             learnMore = "Mehr erfahren",
@@ -290,7 +353,17 @@ object LearnMoreI18n {
             resetTitle = "Bei einem Fehltritt — Ruhiger Neustart",
             closingTitle = "Und Allah weiß es am besten",
             closingBody = "Elwazn teilt diese Impulse zur täglichen Achtsamkeit. Wir ermutigen dich herzlich, den Koran auch selbst direkt zu lesen und zu reflektieren.",
-            returnToday = "Zurück zur heutigen Liste"
+            returnToday = "Zurück zur heutigen Liste",
+            catPrayer = "Tägliches Gebet",
+            catMustDo = "Tägliche Pflicht",
+            catMustAvoid = "Zu vermeidende Grenze",
+            catSiyam = "Ramadan • Siyam",
+            catQuran = "Ramadan • Koran",
+            catZakat = "Ramadan • Zakat & Spende",
+            catFocus = "Tagesfokus",
+            translatingLabel = "Leitfaden wird übersetzt (Koranverse bleiben auf Englisch)…",
+            translationRetry = "Erneut versuchen",
+            translationFallbackNote = "Koranverse bleiben auf Arabisch und Englisch."
         ),
         AppLanguage.SW to LearnMoreUiStrings(
             learnMore = "Jifunze Zaidi",
@@ -304,7 +377,17 @@ object LearnMoreI18n {
             resetTitle = "Ukikosea — Anza Tena kwa Utulivu",
             closingTitle = "Na Mwenyezi Mungu Ndie Mjuzi Zaidi",
             closingBody = "Elwazn inashiriki tafakari hizi kusaidia uangalifu wa kila siku. Tunakuhimiza pia usome na kutafakari Qur'ani moja kwa moja wewe mwenyewe.",
-            returnToday = "Rudi kwenye Orodha ya Leo"
+            returnToday = "Rudi kwenye Orodha ya Leo",
+            catPrayer = "Swala ya Kila Siku",
+            catMustDo = "Wajibu wa Kila Siku",
+            catMustAvoid = "Mpaka wa Kuepuka",
+            catSiyam = "Ramadhani • Siyam",
+            catQuran = "Ramadhani • Qur'ani",
+            catZakat = "Ramadhani • Zaka na Sadaka",
+            catFocus = "Lengo la Leo",
+            translatingLabel = "Inatafsiri mwongozo (aya za Qur'ani zinabaki kwa Kiingereza)…",
+            translationRetry = "Jaribu tena",
+            translationFallbackNote = "Aya za Qur'ani zinabaki kwa Kiarabu na Kiingereza."
         ),
         AppLanguage.HA to LearnMoreUiStrings(
             learnMore = "Ƙara Sani",
@@ -318,7 +401,17 @@ object LearnMoreI18n {
             resetTitle = "Idan An Yi Kuskure — Sabon Farawa",
             closingTitle = "Kuma Allah Shi Ne Mafi Sani",
             closingBody = "Elwazn tana raba waɗannan tunani ne don taimakon kulawa ta yau da kullum. Muna ƙarfafa ka kai ma ka karanta Alkur'ani kai tsaye ka yi tunani.",
-            returnToday = "Koma Jerin Yau"
+            returnToday = "Koma Jerin Yau",
+            catPrayer = "Sallar Yau da Kullum",
+            catMustDo = "Abin da Ake Bukata",
+            catMustAvoid = "Iyakar da Ake Guje",
+            catSiyam = "Ramadan • Azumi",
+            catQuran = "Ramadan • Alkur'ani",
+            catZakat = "Ramadan • Zakka da Sadaka",
+            catFocus = "Mayar da Hankali",
+            translatingLabel = "Ana fassara jagora (ayoyin Alkur'ani suna nan da Turanci)…",
+            translationRetry = "Sake gwadawa",
+            translationFallbackNote = "Ayoyin Alkur'ani suna nan da Larabci da Turanci."
         ),
         AppLanguage.PS to LearnMoreUiStrings(
             learnMore = "نور معلومات",
@@ -332,7 +425,17 @@ object LearnMoreI18n {
             resetTitle = "که تېروتنه وشي — آرام پیل",
             closingTitle = "او الله ښه پوهېږي",
             closingBody = "الوزن دا څرګندونې يوازې د ورځني پام لپاره شریکوي. موږ تاسې هڅوو چې پخپله هم قرآن کریم مستقیم ولولئ او تدبر پکې وکړئ.",
-            returnToday = "د نن لېست ته ستنېدل"
+            returnToday = "د نن لېست ته ستنېدل",
+            catPrayer = "ورځنی لمونځ",
+            catMustDo = "ورځنۍ دنده",
+            catMustAvoid = "د پرهېز پوله",
+            catSiyam = "روژه • صیام",
+            catQuran = "روژه • قرآن",
+            catZakat = "روژه • زکات او صدقه",
+            catFocus = "د نن تمرکز",
+            translatingLabel = "لارښود ژباړل کېږي (قرآني آیاتونه په انګلیسي پاتې کېږي)…",
+            translationRetry = "بیا هڅه وکړئ",
+            translationFallbackNote = "قرآني آیاتونه په عربي او انګلیسي پاتې کېږي."
         ),
         AppLanguage.UZ to LearnMoreUiStrings(
             learnMore = "Batafsil",
@@ -346,7 +449,17 @@ object LearnMoreI18n {
             resetTitle = "Xato bo'lsa — xotirjam yangi boshlanish",
             closingTitle = "Alloh eng yaxshi Biluvchidir",
             closingBody = "Elwazn bu mulohazalarni kundalik hushyorlik uchun ulashadi. Sizni ham Qur'onni bevosita o'zingiz o'qib, tafakkur qilishga chorlaymiz.",
-            returnToday = "Bugungi ro'yxatga qaytish"
+            returnToday = "Bugungi ro'yxatga qaytish",
+            catPrayer = "Kundalik namoz",
+            catMustDo = "Kundalik vazifa",
+            catMustAvoid = "Saqlanish chegarasi",
+            catSiyam = "Ramazon • Ro'za",
+            catQuran = "Ramazon • Qur'on",
+            catZakat = "Ramazon • Zakot va sadaqa",
+            catFocus = "Bugungi e'tibor",
+            translatingLabel = "Qo'llanma tarjima qilinmoqda (Qur'on oyatlari ingliz tilida qoladi)…",
+            translationRetry = "Qayta urinish",
+            translationFallbackNote = "Qur'on oyatlari arab va ingliz tilida saqlanadi."
         ),
         AppLanguage.TA to LearnMoreUiStrings(
             learnMore = "மேலும் அறிக",
@@ -360,7 +473,17 @@ object LearnMoreI18n {
             resetTitle = "தவறு நடந்தால் — அமைதியான மீட்டமைப்பு",
             closingTitle = "அல்லாஹ்வே மிக அறிந்தவன்",
             closingBody = "தினசரி விழிப்புணர்வுக்காக மட்டுமே Elwazn இந்தச் சிந்தனைகளைப் பகிர்கிறது. நீங்களும் நேரடியாக குர்ஆனைப் படித்துச் சிந்திக்குமாறு அன்புடன் கேட்டுக்கொள்கிறோம்.",
-            returnToday = "இன்றைய பட்டியலுக்குத் திரும்புக"
+            returnToday = "இன்றைய பட்டியலுக்குத் திரும்புக",
+            catPrayer = "தினசரி தொழுகை",
+            catMustDo = "தினசரி கடமை",
+            catMustAvoid = "தவிர்க்க வேண்டிய எல்லை",
+            catSiyam = "ரமலான் • நோன்பு",
+            catQuran = "ரமலான் • குர்ஆன்",
+            catZakat = "ரமலான் • ஜகாத் & தர்மம்",
+            catFocus = "இன்றைய கவனம்",
+            translatingLabel = "வழிகாட்டி மொழிபெயர்க்கப்படுகிறது (குர்ஆன் வசனங்கள் ஆங்கிலத்தில் இருக்கும்)…",
+            translationRetry = "மீண்டும் முயல்க",
+            translationFallbackNote = "குர்ஆன் வசனங்கள் அரபு மற்றும் ஆங்கிலத்தில் வைக்கப்படுகின்றன."
         )
     )
 

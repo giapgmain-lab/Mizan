@@ -50,6 +50,7 @@ import {
 } from "./checklist-catalog.js";
 import { localizeRamadanItem, ramadanText } from "./ramadan-i18n.js";
 import { getLearnMoreGuide, lmText, renderLearnMoreView } from "./learn-more.js";
+import { getCachedTranslatedGuide, translateGuideWithModel } from "./learn-more-translator.js";
 import {
   DO_YOU_KNOW_VERSES,
   getDykVerse,
@@ -143,6 +144,8 @@ let auth = null;
 let db = null;
 let webAiModel = null;
 let webAiFallbackModel = null;
+let webTranslateModel = null;
+let webTranslateFallbackModel = null;
 let webAiInitError = "";
 let advisorThinking = false;
 let isCreateEmailAccount = false;
@@ -272,6 +275,8 @@ async function initFirebase() {
     if (!effectiveConfig.appId) {
       webAiModel = null;
       webAiFallbackModel = null;
+      webTranslateModel = null;
+      webTranslateFallbackModel = null;
       webAiInitError =
         "To turn on free-tier Gemini replies on Web, add your Firebase Web App appId (from Firebase Console → Project settings → Your apps → Add app </>) to web/firebase-config.js. Your question is still saved and synced with the Elwazn Android app.";
     } else {
@@ -300,10 +305,26 @@ async function initFirebase() {
           systemInstruction: ADVISOR_SYSTEM_INSTRUCTION,
           generationConfig: { maxOutputTokens: 1024 }
         });
+        webTranslateModel = getGenerativeModel(ai, {
+          model: "gemini-3.5-flash-lite",
+          generationConfig: {
+            responseMimeType: "application/json",
+            maxOutputTokens: 4096
+          }
+        });
+        webTranslateFallbackModel = getGenerativeModel(ai, {
+          model: "gemini-4-hydrogen",
+          generationConfig: {
+            responseMimeType: "application/json",
+            maxOutputTokens: 4096
+          }
+        });
         webAiInitError = "";
       } catch (err) {
         webAiModel = null;
         webAiFallbackModel = null;
+        webTranslateModel = null;
+        webTranslateFallbackModel = null;
         const rawMsg = String(err?.message || "");
         webAiInitError = rawMsg.includes("no-app-id")
           ? "To turn on free-tier Gemini replies on Web, add your Firebase Web App appId to web/firebase-config.js. Your question is still saved and synced with the Elwazn Android app."
@@ -561,6 +582,52 @@ function makeSectionHeader(title, subtitle, badgeText, isWarning = false) {
 
 let activeLearnMore = null;
 let savedScrollY = 0;
+let learnMoreReqSeq = 0;
+
+function renderActiveLearnMore() {
+  const lmView = document.getElementById("learn-more-view");
+  if (!lmView || !activeLearnMore) return;
+  const { id, fallback } = activeLearnMore;
+  const lang = state.lang;
+  const baseGuide = getLearnMoreGuide(id, fallback);
+  const onBack = () => closeLearnMore(false);
+  const reqId = ++learnMoreReqSeq;
+
+  if (lang === "en") {
+    renderLearnMoreView(lmView, baseGuide, lang, onBack);
+    return;
+  }
+
+  const cached = getCachedTranslatedGuide(baseGuide, lang);
+  if (cached) {
+    renderLearnMoreView(lmView, cached, lang, onBack);
+    return;
+  }
+
+  if (!webTranslateModel) {
+    renderLearnMoreView(lmView, baseGuide, lang, onBack, {
+      error:
+        webAiInitError ||
+        `Add your Firebase Web App appId in web/firebase-config.js to auto-translate Learn More guides. ${lmText(lang, "translation_note")}`
+    });
+    return;
+  }
+
+  renderLearnMoreView(lmView, baseGuide, lang, onBack, { isTranslating: true });
+  const langMeta = getLanguageMeta(lang);
+  translateGuideWithModel(baseGuide, langMeta, webTranslateModel, webTranslateFallbackModel)
+    .then((translated) => {
+      if (reqId !== learnMoreReqSeq || !activeLearnMore) return;
+      renderLearnMoreView(lmView, translated, state.lang, onBack);
+    })
+    .catch((err) => {
+      if (reqId !== learnMoreReqSeq || !activeLearnMore) return;
+      renderLearnMoreView(lmView, baseGuide, state.lang, onBack, {
+        error: err?.message || "Could not translate guide right now.",
+        onRetry: () => renderActiveLearnMore()
+      });
+    });
+}
 
 function openLearnMore(id, fallback = {}) {
   const lmView = document.getElementById("learn-more-view");
@@ -568,10 +635,9 @@ function openLearnMore(id, fallback = {}) {
   if (!lmView || !appShell) return;
   savedScrollY = window.scrollY || 0;
   activeLearnMore = { id, fallback };
-  const guide = getLearnMoreGuide(id, fallback);
   appShell.classList.add("hidden");
   lmView.classList.remove("hidden");
-  renderLearnMoreView(lmView, guide, state.lang, () => closeLearnMore(false));
+  renderActiveLearnMore();
   window.scrollTo({ top: 0, behavior: "auto" });
   const targetHash = `#guide/${encodeURIComponent(id)}`;
   if (window.location.hash !== targetHash) {
@@ -583,6 +649,7 @@ function closeLearnMore(fromHistory = false) {
   const lmView = document.getElementById("learn-more-view");
   const appShell = document.getElementById("app-shell");
   if (!activeLearnMore && (!lmView || lmView.classList.contains("hidden"))) return;
+  learnMoreReqSeq += 1;
   activeLearnMore = null;
   if (lmView) lmView.classList.add("hidden");
   if (state.user && appShell) appShell.classList.remove("hidden");
@@ -2515,8 +2582,7 @@ function applyAppLanguage(code, persist = true) {
   if (activeLearnMore) {
     const lmView = document.getElementById("learn-more-view");
     if (lmView && !lmView.classList.contains("hidden")) {
-      const guide = getLearnMoreGuide(activeLearnMore.id, activeLearnMore.fallback);
-      renderLearnMoreView(lmView, guide, state.lang, () => closeLearnMore(false));
+      renderActiveLearnMore();
     }
   }
   renderAll();

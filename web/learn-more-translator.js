@@ -1,0 +1,143 @@
+const CACHE_PREFIX = "elwazn_lm_cache_v1";
+
+function cacheKey(guideId, lang) {
+  return `${CACHE_PREFIX}:${lang}:${guideId}`;
+}
+
+export function buildTranslatablePayload(guide) {
+  return {
+    title: guide.title || "",
+    subtitle: guide.subtitle || "",
+    overview: guide.overview || "",
+    verseLessons: Array.isArray(guide.verses) ? guide.verses.map((v) => v.lesson || "") : [],
+    scenarios: Array.isArray(guide.scenarios)
+      ? guide.scenarios.map((sc) => ({
+          context: sc.context || "",
+          title: sc.title || "",
+          detail: sc.detail || "",
+          response: sc.response || ""
+        }))
+      : [],
+    practicalSteps: Array.isArray(guide.practicalSteps) ? guide.practicalSteps.slice() : [],
+    resetNote: guide.resetNote || ""
+  };
+}
+
+/**
+ * Strictly locks arabicTitle and every Quranic verse (arabic, English translation, ref)
+ * verbatim from the original guide while replacing all other prose fields.
+ */
+export function mergeTranslatedGuide(base, data) {
+  if (!data || typeof data !== "object") return base;
+  const lessons = Array.isArray(data.verseLessons) ? data.verseLessons : [];
+  const mergedVerses = Array.isArray(base.verses)
+    ? base.verses.map((v, idx) => ({
+        arabic: v.arabic,
+        translation: v.translation,
+        ref: v.ref,
+        lesson: typeof lessons[idx] === "string" && lessons[idx].trim() ? lessons[idx].trim() : v.lesson
+      }))
+    : [];
+
+  const scenariosIn = Array.isArray(data.scenarios) ? data.scenarios : [];
+  const mergedScenarios = Array.isArray(base.scenarios)
+    ? base.scenarios.map((sc, idx) => {
+        const t = scenariosIn[idx];
+        if (!t || typeof t !== "object") return sc;
+        return {
+          context: typeof t.context === "string" && t.context.trim() ? t.context.trim() : sc.context,
+          title: typeof t.title === "string" && t.title.trim() ? t.title.trim() : sc.title,
+          detail: typeof t.detail === "string" && t.detail.trim() ? t.detail.trim() : sc.detail,
+          response: typeof t.response === "string" && t.response.trim() ? t.response.trim() : sc.response
+        };
+      })
+    : [];
+
+  const stepsIn = Array.isArray(data.practicalSteps) ? data.practicalSteps : [];
+  const mergedSteps = Array.isArray(base.practicalSteps)
+    ? base.practicalSteps.map((s, idx) =>
+        typeof stepsIn[idx] === "string" && stepsIn[idx].trim() ? stepsIn[idx].trim() : s
+      )
+    : [];
+
+  const mergedReset =
+    !base.resetNote
+      ? ""
+      : typeof data.resetNote === "string" && data.resetNote.trim()
+      ? data.resetNote.trim()
+      : base.resetNote;
+
+  return {
+    id: base.id,
+    categoryKey: base.categoryKey,
+    categoryLabel: base.categoryLabel,
+    arabicTitle: base.arabicTitle,
+    title: typeof data.title === "string" && data.title.trim() ? data.title.trim() : base.title,
+    subtitle: typeof data.subtitle === "string" && data.subtitle.trim() ? data.subtitle.trim() : base.subtitle,
+    overview: typeof data.overview === "string" && data.overview.trim() ? data.overview.trim() : base.overview,
+    verses: mergedVerses,
+    scenarios: mergedScenarios,
+    practicalSteps: mergedSteps,
+    resetNote: mergedReset
+  };
+}
+
+export function getCachedTranslatedGuide(base, lang) {
+  if (!base || !lang || lang === "en") return base;
+  try {
+    const raw = localStorage.getItem(cacheKey(base.id, lang));
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    const vCount = Array.isArray(base.verses) ? base.verses.length : 0;
+    const sCount = Array.isArray(base.scenarios) ? base.scenarios.length : 0;
+    const pCount = Array.isArray(base.practicalSteps) ? base.practicalSteps.length : 0;
+    if (!Array.isArray(data.verseLessons) || data.verseLessons.length !== vCount) return null;
+    if (!Array.isArray(data.scenarios) || data.scenarios.length !== sCount) return null;
+    if (!Array.isArray(data.practicalSteps) || data.practicalSteps.length !== pCount) return null;
+    return mergeTranslatedGuide(base, data);
+  } catch (_) {
+    return null;
+  }
+}
+
+export function saveCachedTranslatedGuide(base, lang, translated) {
+  if (!base || !lang || lang === "en") return;
+  try {
+    localStorage.setItem(cacheKey(base.id, lang), JSON.stringify(buildTranslatablePayload(translated)));
+  } catch (_) {
+    // ignore quota/private-mode storage errors
+  }
+}
+
+function parseJsonObject(raw) {
+  const cleaned = String(raw || "")
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+  return JSON.parse(cleaned);
+}
+
+export async function translateGuideWithModel(base, langMeta, primaryModel, fallbackModel) {
+  const payload = JSON.stringify(buildTranslatablePayload(base));
+  const prompt = [
+    `Translate every string value in the JSON below into natural, clear, idiomatic ${langMeta.englishName} (${langMeta.nativeName}).`,
+    "Return ONLY valid JSON matching the exact input structure, keys, array lengths, and element order.",
+    "Do NOT add Hadith, extra commentary, or new rules. Do NOT omit any item.",
+    'Do NOT translate the word "Elwazn" if it appears, and keep numeric Surah:Ayah citations intact (e.g., 2:45).',
+    "Input JSON:",
+    payload
+  ].join("\n");
+
+  let result;
+  try {
+    result = await primaryModel.generateContent(prompt);
+  } catch (err) {
+    if (!fallbackModel) throw err;
+    result = await fallbackModel.generateContent(prompt);
+  }
+  const parsed = parseJsonObject(result?.response?.text?.() || "");
+  const merged = mergeTranslatedGuide(base, parsed);
+  saveCachedTranslatedGuide(base, langMeta.code, merged);
+  return merged;
+}
