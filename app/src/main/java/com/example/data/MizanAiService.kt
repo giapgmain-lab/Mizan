@@ -313,6 +313,18 @@ class MizanAiService {
         }
     }
 
+    private fun extractJsonObject(raw: String): String {
+        val trimmed = raw.trim()
+            .removePrefix("```json")
+            .removePrefix("```JSON")
+            .removePrefix("```")
+            .removeSuffix("```")
+            .trim()
+        val start = trimmed.indexOf('{')
+        val end = trimmed.lastIndexOf('}')
+        return if (start >= 0 && end > start) trimmed.substring(start, end + 1) else trimmed
+    }
+
     private suspend fun streamJson(
         primary: GenerativeModel,
         fallback: GenerativeModel,
@@ -322,7 +334,7 @@ class MizanAiService {
             collectStreamOrUnary(model, prompt)
         }
         if (raw.isBlank()) throw IllegalStateException("The coach returned an empty response.")
-        return JSONObject(raw)
+        return JSONObject(extractJsonObject(raw))
     }
 
     suspend fun generateDailyTasks(pillars: PillarScores, energy: EnergyLevel = EnergyLevel.STEADY): List<MicroTask> {

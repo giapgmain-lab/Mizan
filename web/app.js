@@ -50,7 +50,12 @@ import {
 } from "./checklist-catalog.js";
 import { localizeRamadanItem, ramadanText } from "./ramadan-i18n.js";
 import { getLearnMoreGuide, lmText, renderLearnMoreView } from "./learn-more.js";
-import { getCachedTranslatedGuide, translateGuideWithModel } from "./learn-more-translator.js";
+import {
+  ensureStaticGuidePack,
+  getCachedTranslatedGuide,
+  hasStaticPack,
+  translateGuideWithModel
+} from "./learn-more-translator.js";
 import {
   DO_YOU_KNOW_VERSES,
   getDykVerse,
@@ -604,12 +609,23 @@ function renderActiveLearnMore() {
     return;
   }
 
+  if (hasStaticPack(lang)) {
+    renderLearnMoreView(lmView, baseGuide, lang, onBack, { isTranslating: true });
+    ensureStaticGuidePack(lang)
+      .then(() => {
+        if (reqId !== learnMoreReqSeq || !activeLearnMore) return;
+        const resolved = getCachedTranslatedGuide(baseGuide, lang) || baseGuide;
+        renderLearnMoreView(lmView, resolved, state.lang, onBack);
+      })
+      .catch(() => {
+        if (reqId !== learnMoreReqSeq || !activeLearnMore) return;
+        renderLearnMoreView(lmView, baseGuide, state.lang, onBack);
+      });
+    return;
+  }
+
   if (!webTranslateModel) {
-    renderLearnMoreView(lmView, baseGuide, lang, onBack, {
-      error:
-        webAiInitError ||
-        `Add your Firebase Web App appId in web/firebase-config.js to auto-translate Learn More guides. ${lmText(lang, "translation_note")}`
-    });
+    renderLearnMoreView(lmView, baseGuide, lang, onBack);
     return;
   }
 

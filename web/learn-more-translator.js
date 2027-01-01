@@ -1,17 +1,39 @@
-import { LEARN_MORE_BN_1 } from "./learn-more-bn-1.js";
-import { LEARN_MORE_BN_2 } from "./learn-more-bn-2.js";
-
 const CACHE_PREFIX = "elwazn_lm_cache_v1";
 
-const STATIC_GUIDE_PACKS = {
-  bn: {
-    ...LEARN_MORE_BN_1,
-    ...LEARN_MORE_BN_2
-  }
-};
+const STATIC_LANGS = new Set(["bn", "ar", "ur", "id", "fa"]);
+const STATIC_GUIDE_PACKS = {};
+const STATIC_PACK_PROMISES = {};
 
 function cacheKey(guideId, lang) {
   return `${CACHE_PREFIX}:${lang}:${guideId}`;
+}
+
+export function hasStaticPack(lang) {
+  return Boolean(lang && STATIC_LANGS.has(lang));
+}
+
+export async function ensureStaticGuidePack(lang) {
+  if (!hasStaticPack(lang)) return null;
+  if (STATIC_GUIDE_PACKS[lang]) return STATIC_GUIDE_PACKS[lang];
+  if (STATIC_PACK_PROMISES[lang]) return STATIC_PACK_PROMISES[lang];
+  const upper = lang.toUpperCase();
+  const promise = Promise.all([
+    import(`./learn-more-${lang}-1.js`),
+    import(`./learn-more-${lang}-2.js`)
+  ])
+    .then(([m1, m2]) => {
+      const p1 = m1[`LEARN_MORE_${upper}_1`] || {};
+      const p2 = m2[`LEARN_MORE_${upper}_2`] || {};
+      const combined = { ...p1, ...p2 };
+      STATIC_GUIDE_PACKS[lang] = combined;
+      return combined;
+    })
+    .catch((err) => {
+      delete STATIC_PACK_PROMISES[lang];
+      throw err;
+    });
+  STATIC_PACK_PROMISES[lang] = promise;
+  return promise;
 }
 
 export function getStaticTranslatedGuide(base, lang) {
