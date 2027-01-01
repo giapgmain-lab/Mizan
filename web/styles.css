@@ -3833,6 +3833,146 @@ html[lang="ru"] .dyk-translation {
   .lm-main { padding: 0 14px; }
 }
 
+/* Prayer Reminders & Daily Email */
+.modal-card {
+  max-height: 90vh;
+  overflow-y: auto;
+}
 
+.prayer-reminders-panel {
+  border-top: 1px solid var(--outline-variant, #dcd8cc);
+  margin-top: 14px;
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 
+.pr-head-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--on-surface, #183428);
+  margin: 0;
+}
 
+.pr-head-sub {
+  font-size: 0.8rem;
+  color: var(--muted, #5c6a62);
+  margin: 2px 0 0;
+}
+
+.pr-box {
+  background: var(--surface-alt, #f6f3eb);
+  border: 1px solid var(--outline-variant, #dcd8cc);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pr-times-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pr-time-pill {
+  background: #ffffff;
+  border: 1px solid var(--outline-variant, #dcd8cc);
+  border-radius: 10px;
+  padding: 6px 4px;
+  text-align: center;
+}
+
+.pr-time-pill span {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--muted, #5c6a62);
+}
+
+.pr-time-pill strong {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--primary, #3e6655);
+  margin-top: 2px;
+}
+
+.pr-select, .pr-email-input {
+  width: 100%;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--outline-variant, #d2cdc0);
+  background: #ffffff;
+  padding: 8px 10px;
+  font-size: 0.86rem;
+  color: var(--on-surface, #183428);
+}
+
+.pr-btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pr-btn-row button, .pr-btn-row a {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.pr-note {
+  font-size: 0.74rem;
+  color: var(--muted, #5c6a62);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.pr-followup-banner {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  max-width: 340px;
+  background: #ffffff;
+  border: 1px solid rgba(62, 102, 85, 0.35);
+  box-shadow: 0 14px 32px rgba(20, 34, 28, 0.16);
+  border-radius: 16px;
+  padding: 14px 16px;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pr-followup-banner strong {
+  font-size: 0.95rem;
+  color: #183428;
+}
+
+.pr-followup-banner p {
+  font-size: 0.82rem;
+  color: #526158;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .pr-times-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pr-followup-banner {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+  }
+}

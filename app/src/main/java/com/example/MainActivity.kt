@@ -71,6 +71,9 @@ import com.example.i18n.AppTranslations
 import com.example.i18n.LanguagePrefs
 import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
+import com.example.notifications.DailySummaryReport
+import com.example.notifications.NotificationPrefs
+import com.example.notifications.PrayerNotificationManager
 import com.example.ui.MizanViewModel
 import com.example.ui.components.CalmingLoadingCard
 import com.example.ui.components.QuietErrorBanner
@@ -115,6 +118,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Configure App Check with launch intent before UI, ViewModels, or Firebase calls
         configureAppCheck(this, intent)
+        PrayerNotificationManager.ensureChannels(this)
         enableEdgeToEdge()
         setContent {
             MizanRootApp()
@@ -301,6 +305,19 @@ private fun MizanAuthenticatedApp(
                         val allInsights = (insightsState as? ResourceState.Success)?.data.orEmpty()
                         val todayPlan = allPlans.firstOrNull { it.dateKey == todayKey }
                         val todayAudit = allAudits.firstOrNull { it.dateKey == todayKey }
+                        val currentUserEmail = Firebase.auth.currentUser?.email.orEmpty()
+
+                        LaunchedEffect(activeProfile.journeyPercent, todayPlan, todayAudit) {
+                            val prefs = NotificationPrefs.load(context)
+                            val preview = DailySummaryReport.build(
+                                profile = activeProfile,
+                                plan = todayPlan,
+                                audit = todayAudit,
+                                dateKey = todayKey,
+                                locationLabel = prefs.locationLabel
+                            ).shortPreview
+                            NotificationPrefs.saveLastSummaryPreview(context, preview)
+                        }
 
                         if (currentTab != MizanTab.TODAY) {
                             BackHandler { currentTab = MizanTab.TODAY }
@@ -424,7 +441,22 @@ private fun MizanAuthenticatedApp(
                                                         alreadyAuditedToday = todayAudit != null
                                                     )
                                                 },
-                                                onClearError = { viewModel.clearEodError() }
+                                                onClearError = { viewModel.clearEodError() },
+                                                onEmailSummary = {
+                                                    val prefs = NotificationPrefs.load(context)
+                                                    val report = DailySummaryReport.build(
+                                                        profile = activeProfile,
+                                                        plan = todayPlan,
+                                                        audit = todayAudit,
+                                                        dateKey = todayKey,
+                                                        locationLabel = prefs.locationLabel
+                                                    )
+                                                    DailySummaryReport.openEmailComposer(
+                                                        context = context,
+                                                        recipientEmail = prefs.summaryEmail.ifBlank { currentUserEmail },
+                                                        content = report
+                                                    )
+                                                }
                                             )
 
                                             MizanTab.PROGRESS -> ProgressScreen(
@@ -458,6 +490,9 @@ private fun MizanAuthenticatedApp(
                         if (showSettings) {
                             SettingsBottomSheet(
                                 profile = activeProfile,
+                                todayPlan = todayPlan,
+                                todayAudit = todayAudit,
+                                userEmail = currentUserEmail,
                                 currentLanguage = currentLanguage,
                                 onLanguageSelected = onLanguageSelected,
                                 isBusy = isSettingsBusy,

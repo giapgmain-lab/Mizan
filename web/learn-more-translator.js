@@ -1,4 +1,4 @@
-const CACHE_PREFIX = "elwazn_lm_cache_v1";
+const CACHE_PREFIX = "elwazn_lm_cache_v2";
 
 const STATIC_LANGS = new Set(["bn", "ar", "ur", "id", "fa"]);
 const STATIC_GUIDE_PACKS = {};
@@ -17,16 +17,23 @@ export async function ensureStaticGuidePack(lang) {
   if (STATIC_GUIDE_PACKS[lang]) return STATIC_GUIDE_PACKS[lang];
   if (STATIC_PACK_PROMISES[lang]) return STATIC_PACK_PROMISES[lang];
   const upper = lang.toUpperCase();
-  const promise = Promise.all([
+  const imports = [
     import(`./learn-more-${lang}-1.js`),
     import(`./learn-more-${lang}-2.js`)
-  ])
-    .then(([m1, m2]) => {
+  ];
+  if (lang !== "ar") {
+    imports.push(
+      import(`./learn-more-verses-${lang}.js`).catch(() => null)
+    );
+  }
+  const promise = Promise.all(imports)
+    .then(([m1, m2, mv]) => {
       const p1 = m1[`LEARN_MORE_${upper}_1`] || {};
       const p2 = m2[`LEARN_MORE_${upper}_2`] || {};
+      const verseMap = (mv && mv[`LEARN_MORE_VERSES_${upper}`]) || null;
       const combined = { ...p1, ...p2 };
-      STATIC_GUIDE_PACKS[lang] = combined;
-      return combined;
+      STATIC_GUIDE_PACKS[lang] = { entries: combined, verseMap };
+      return STATIC_GUIDE_PACKS[lang];
     })
     .catch((err) => {
       delete STATIC_PACK_PROMISES[lang];
@@ -39,15 +46,30 @@ export async function ensureStaticGuidePack(lang) {
 export function getStaticTranslatedGuide(base, lang) {
   if (!base || !lang || lang === "en") return null;
   const pack = STATIC_GUIDE_PACKS[lang];
-  if (!pack || !pack[base.id]) return null;
-  return mergeTranslatedGuide(base, pack[base.id]);
+  if (!pack || !pack.entries || !pack.entries[base.id]) return null;
+  const entry = pack.entries[base.id];
+  const verseTranslations =
+    lang === "ar"
+      ? (Array.isArray(base.verses) ? base.verses.map(() => "") : [])
+      : Array.isArray(entry.verseTranslations)
+      ? entry.verseTranslations
+      : pack.verseMap && Array.isArray(base.verses)
+      ? base.verses.map((v) => pack.verseMap[v.translation] || v.translation)
+      : null;
+  return mergeTranslatedGuide(base, { ...entry, verseTranslations }, lang);
 }
 
-export function buildTranslatablePayload(guide) {
+export function buildTranslatablePayload(guide, lang = "") {
+  const isArabic = lang === "ar";
   return {
     title: guide.title || "",
     subtitle: guide.subtitle || "",
     overview: guide.overview || "",
+    verseTranslations: isArabic
+      ? []
+      : Array.isArray(guide.verses)
+      ? guide.verses.map((v) => v.translation || "")
+      : [],
     verseLessons: Array.isArray(guide.verses) ? guide.verses.map((v) => v.lesson || "") : [],
     scenarios: Array.isArray(guide.scenarios)
       ? guide.scenarios.map((sc) => ({
@@ -63,16 +85,23 @@ export function buildTranslatablePayload(guide) {
 }
 
 /**
- * Strictly locks arabicTitle and every Quranic verse (arabic, English translation, ref)
- * verbatim from the original guide while replacing all other prose fields.
+ * Strictly locks arabicTitle, original Arabic Quranic script, and Surah:Ayah ref verbatim,
+ * while translating all prose and Quranic verse meanings into the target language.
+ * In Arabic mode ("ar"), hides redundant English verse translations completely.
  */
-export function mergeTranslatedGuide(base, data) {
+export function mergeTranslatedGuide(base, data, lang = "") {
   if (!data || typeof data !== "object") return base;
+  const isArabic = lang === "ar";
   const lessons = Array.isArray(data.verseLessons) ? data.verseLessons : [];
+  const translations = Array.isArray(data.verseTranslations) ? data.verseTranslations : [];
   const mergedVerses = Array.isArray(base.verses)
     ? base.verses.map((v, idx) => ({
         arabic: v.arabic,
-        translation: v.translation,
+        translation: isArabic
+          ? ""
+          : typeof translations[idx] === "string" && translations[idx].trim()
+          ? translations[idx].trim()
+          : v.translation,
         ref: v.ref,
         lesson: typeof lessons[idx] === "string" && lessons[idx].trim() ? lessons[idx].trim() : v.lesson
       }))
@@ -132,10 +161,13 @@ export function getCachedTranslatedGuide(base, lang) {
     const vCount = Array.isArray(base.verses) ? base.verses.length : 0;
     const sCount = Array.isArray(base.scenarios) ? base.scenarios.length : 0;
     const pCount = Array.isArray(base.practicalSteps) ? base.practicalSteps.length : 0;
+    if (lang !== "ar" && (!Array.isArray(data.verseTranslations) || data.verseTranslations.length !== vCount)) {
+      return null;
+    }
     if (!Array.isArray(data.verseLessons) || data.verseLessons.length !== vCount) return null;
     if (!Array.isArray(data.scenarios) || data.scenarios.length !== sCount) return null;
     if (!Array.isArray(data.practicalSteps) || data.practicalSteps.length !== pCount) return null;
-    return mergeTranslatedGuide(base, data);
+    return mergeTranslatedGuide(base, data, lang);
   } catch (_) {
     return null;
   }
@@ -144,7 +176,7 @@ export function getCachedTranslatedGuide(base, lang) {
 export function saveCachedTranslatedGuide(base, lang, translated) {
   if (!base || !lang || lang === "en") return;
   try {
-    localStorage.setItem(cacheKey(base.id, lang), JSON.stringify(buildTranslatablePayload(translated)));
+    localStorage.setItem(cacheKey(base.id, lang), JSON.stringify(buildTranslatablePayload(translated, lang)));
   } catch (_) {
     // ignore quota/private-mode storage errors
   }
@@ -156,13 +188,15 @@ function parseJsonObject(raw) {
     .replace(/^```\s*/i, "")
     .replace(/\s*```$/i, "")
     .trim();
-  return JSON.parse(cleaned);
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  return JSON.parse(start >= 0 && end > start ? cleaned.slice(start, end + 1) : cleaned);
 }
 
 export async function translateGuideWithModel(base, langMeta, primaryModel, fallbackModel) {
-  const payload = JSON.stringify(buildTranslatablePayload(base));
+  const payload = JSON.stringify(buildTranslatablePayload(base, langMeta.code));
   const prompt = [
-    `Translate every string value in the JSON below into natural, clear, idiomatic ${langMeta.englishName} (${langMeta.nativeName}).`,
+    `Translate every string value in the JSON below (including every Quranic verse meaning in verseTranslations) into natural, faithful, idiomatic ${langMeta.englishName} (${langMeta.nativeName}).`,
     "Return ONLY valid JSON matching the exact input structure, keys, array lengths, and element order.",
     "Do NOT add Hadith, extra commentary, or new rules. Do NOT omit any item.",
     'Do NOT translate the word "Elwazn" if it appears, and keep numeric Surah:Ayah citations intact (e.g., 2:45).',
@@ -178,7 +212,7 @@ export async function translateGuideWithModel(base, langMeta, primaryModel, fall
     result = await fallbackModel.generateContent(prompt);
   }
   const parsed = parseJsonObject(result?.response?.text?.() || "");
-  const merged = mergeTranslatedGuide(base, parsed);
+  const merged = mergeTranslatedGuide(base, parsed, langMeta.code);
   saveCachedTranslatedGuide(base, langMeta.code, merged);
   return merged;
 }

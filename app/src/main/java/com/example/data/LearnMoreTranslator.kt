@@ -6,20 +6,25 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Local persistent cache for translated Learn More guide prose.
- * Strictly preserves Arabic titles, Arabic Quranic verses, English verse translations,
- * and Surah:Ayah references verbatim from the original guide.
+ * Local persistent cache for translated Learn More guide prose and Quranic verse meanings.
+ * Strictly preserves Arabic titles, original Arabic Quranic verses, and Surah:Ayah references.
+ * In Arabic mode, suppresses English verse translations so only the Arabic Quranic text is shown.
  */
 object LearnMoreTranslator {
-    private const val PREFS_NAME = "elwazn_lm_cache_v1"
+    private const val PREFS_NAME = "elwazn_lm_cache_v2"
 
     private fun key(guideId: String, lang: AppLanguage): String = "${lang.code}_$guideId"
 
-    fun buildCacheJson(translated: ItemGuide): JSONObject = JSONObject().apply {
+    fun buildCacheJson(translated: ItemGuide, lang: AppLanguage = AppLanguage.EN): JSONObject = JSONObject().apply {
         put("title", translated.title)
         put("subtitle", translated.subtitle)
         put("overview", translated.overview)
         put("resetNote", translated.resetNote)
+        put("verseTranslations", JSONArray().apply {
+            if (lang != AppLanguage.AR) {
+                translated.verses.forEach { put(it.translation) }
+            }
+        })
         put("verseLessons", JSONArray().apply {
             translated.verses.forEach { put(it.lesson) }
         })
@@ -39,16 +44,26 @@ object LearnMoreTranslator {
     }
 
     /**
-     * Merges translated prose JSON onto the original guide while locking
-     * Quranic verses (arabic, English translation, ref) and arabicTitle untouched.
+     * Merges translated prose and verse meanings JSON onto the original guide while locking
+     * original Arabic Quranic script, Surah:Ayah ref, and arabicTitle untouched.
      */
-    fun applyTranslation(base: ItemGuide, json: JSONObject): ItemGuide {
+    fun applyTranslation(
+        base: ItemGuide,
+        json: JSONObject,
+        lang: AppLanguage = AppLanguage.EN
+    ): ItemGuide {
         val lessonsArr = json.optJSONArray("verseLessons")
+        val translationsArr = json.optJSONArray("verseTranslations")
         val mergedVerses = base.verses.mapIndexed { idx, v ->
             val translatedLesson = lessonsArr?.optString(idx)?.takeIf { it.isNotBlank() } ?: v.lesson
+            val translatedMeaning = if (lang == AppLanguage.AR) {
+                ""
+            } else {
+                translationsArr?.optString(idx)?.takeIf { it.isNotBlank() } ?: v.translation
+            }
             v.copy(
                 arabic = v.arabic,
-                translation = v.translation,
+                translation = translatedMeaning,
                 ref = v.ref,
                 lesson = translatedLesson
             )
@@ -111,10 +126,14 @@ object LearnMoreTranslator {
         return pack.optJSONObject(guideId)
     }
 
-    private fun matchesShape(base: ItemGuide, json: JSONObject): Boolean {
+    private fun matchesShape(base: ItemGuide, json: JSONObject, lang: AppLanguage): Boolean {
         val lessonsArr = json.optJSONArray("verseLessons") ?: return false
         val scenariosArr = json.optJSONArray("scenarios") ?: return false
         val stepsArr = json.optJSONArray("practicalSteps") ?: return false
+        if (lang != AppLanguage.AR && lang != AppLanguage.EN) {
+            val transArr = json.optJSONArray("verseTranslations") ?: return false
+            if (transArr.length() != base.verses.size) return false
+        }
         return lessonsArr.length() == base.verses.size &&
             scenariosArr.length() == base.scenarios.size &&
             stepsArr.length() == base.practicalSteps.size
@@ -123,16 +142,16 @@ object LearnMoreTranslator {
     fun getCached(context: Context, base: ItemGuide, lang: AppLanguage): ItemGuide? {
         if (lang == AppLanguage.EN) return base
         loadStaticEntry(context, base.id, lang)?.let { staticJson ->
-            if (matchesShape(base, staticJson)) {
-                return applyTranslation(base, staticJson)
+            if (matchesShape(base, staticJson, lang)) {
+                return applyTranslation(base, staticJson, lang)
             }
         }
         val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(key(base.id, lang), null) ?: return null
         return try {
             val json = JSONObject(raw)
-            if (!matchesShape(base, json)) return null
-            applyTranslation(base, json)
+            if (!matchesShape(base, json, lang)) return null
+            applyTranslation(base, json, lang)
         } catch (_: Exception) {
             null
         }
@@ -140,7 +159,7 @@ object LearnMoreTranslator {
 
     fun saveCached(context: Context, base: ItemGuide, lang: AppLanguage, translated: ItemGuide) {
         if (lang == AppLanguage.EN) return
-        val json = buildCacheJson(translated)
+        val json = buildCacheJson(translated, lang)
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(key(base.id, lang), json.toString())

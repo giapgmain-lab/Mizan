@@ -1092,4 +1092,51 @@ class MizanRepository(
             Result.failure(e)
         }
     }
+
+    suspend fun fetchNotificationContext(dateKey: String): Triple<UserProfile?, DailyPlan?, EodAudit?>? {
+        val uid = auth.currentUser?.uid ?: return null
+        return try {
+            val profileSnap = userDoc(uid).get().await()
+            val planSnap = plansCol(uid).document(dateKey).get().await()
+            val auditSnap = auditsCol(uid).document(dateKey).get().await()
+
+            val profile = if (profileSnap.exists()) {
+                profileSnap.toObject(UserProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            } else null
+
+            val plan = if (planSnap.exists()) {
+                try {
+                    planSnap.toObject(DailyPlan::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                } catch (_: Exception) {
+                    val data = planSnap.data
+                    if (data != null) {
+                        DailyPlan(
+                            id = planSnap.id,
+                            userId = data["userId"] as? String ?: uid,
+                            dateKey = data["dateKey"] as? String ?: planSnap.id,
+                            completionPercent = (data["completionPercent"] as? Number)?.toLong() ?: 0L,
+                            energyLevel = data["energyLevel"] as? String ?: EnergyLevel.STEADY.name,
+                            prayers = (data["prayers"] as? List<*>)?.mapNotNull { it as? Map<*, *> }?.map(PrayerCheckItem::fromMap).orEmpty(),
+                            mustDos = (data["mustDos"] as? List<*>)?.mapNotNull { it as? Map<*, *> }?.map(ChecklistItem::fromMap).orEmpty(),
+                            mustAvoids = (data["mustAvoids"] as? List<*>)?.mapNotNull { it as? Map<*, *> }?.map(ChecklistItem::fromMap).orEmpty(),
+                            resetModeActive = data["resetModeActive"] as? Boolean ?: false,
+                            resetPenaltyApplied = data["resetPenaltyApplied"] as? Boolean ?: false,
+                            penaltyPoints = (data["penaltyPoints"] as? Number)?.toLong() ?: 0L
+                        )
+                    } else null
+                }
+            } else null
+
+            val audit = if (auditSnap.exists()) {
+                auditSnap.toObject(EodAudit::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            } else null
+
+            Triple(profile, plan, audit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
 }
+

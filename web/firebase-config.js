@@ -6,7 +6,7 @@ export const firebaseConfig = {
   projectId: "gen-lang-client-0559334770",
   storageBucket: "gen-lang-client-0559334770.firebasestorage.app",
   messagingSenderId: "256880387806",
-  appId: ""
+  appId: "1:256880387806:web:8c7ffa6583f39a8868c44f"
 };
 
 // Matches the Android app's Firestore database ID exactly for instant two-way sync.

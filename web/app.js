@@ -50,6 +50,7 @@ import {
 } from "./checklist-catalog.js";
 import { localizeRamadanItem, ramadanText } from "./ramadan-i18n.js";
 import { getLearnMoreGuide, lmText, renderLearnMoreView } from "./learn-more.js";
+import { createPrayerRemindersController } from "./prayer-reminders-ui.js";
 import {
   ensureStaticGuidePack,
   getCachedTranslatedGuide,
@@ -282,8 +283,7 @@ async function initFirebase() {
       webAiFallbackModel = null;
       webTranslateModel = null;
       webTranslateFallbackModel = null;
-      webAiInitError =
-        "To turn on free-tier Gemini replies on Web, add your Firebase Web App appId (from Firebase Console → Project settings → Your apps → Add app </>) to web/firebase-config.js. Your question is still saved and synced with the Elwazn Android app.";
+      webAiInitError = "";
     } else {
       try {
         if (RECAPTCHA_SITE_KEY) {
@@ -314,14 +314,14 @@ async function initFirebase() {
           model: "gemini-3.5-flash-lite",
           generationConfig: {
             responseMimeType: "application/json",
-            maxOutputTokens: 4096
+            maxOutputTokens: 6144
           }
         });
         webTranslateFallbackModel = getGenerativeModel(ai, {
           model: "gemini-4-hydrogen",
           generationConfig: {
             responseMimeType: "application/json",
-            maxOutputTokens: 4096
+            maxOutputTokens: 6144
           }
         });
         webAiInitError = "";
@@ -332,18 +332,16 @@ async function initFirebase() {
         webTranslateFallbackModel = null;
         const rawMsg = String(err?.message || "");
         webAiInitError = rawMsg.includes("no-app-id")
-          ? "To turn on free-tier Gemini replies on Web, add your Firebase Web App appId to web/firebase-config.js. Your question is still saved and synced with the Elwazn Android app."
-          : rawMsg || "Could not initialize Elwazn AI on web.";
+          ? ""
+          : rawMsg || "Could not connect live guidance on web right now.";
       }
     }
   }
 
   document.getElementById("settings-db-id").textContent = FIRESTORE_DATABASE_ID;
   document.getElementById("advisor-ai-note").textContent = webAiModel
-    ? (RECAPTCHA_SITE_KEY
-        ? "Free-tier Gemini AI Advisor connected with App Check and synced with Elwazn mobile."
-        : "Free-tier Gemini AI Advisor connected via Firebase AI Logic (add RECAPTCHA_SITE_KEY if App Check is enforced).")
-    : (webAiInitError || "Add your Firebase Web App appId in web/firebase-config.js to enable Web AI replies.");
+    ? "Live replies are connected and synced with the Elwazn Android app."
+    : "Questions are saved and synced with the Elwazn Android app for instant replies.";
 
   onAuthStateChanged(auth, async (user) => {
     teardownListeners();
@@ -1349,10 +1347,7 @@ async function buildResetPlan() {
   const broken = plan.mustAvoids.filter((a) => a.done);
   const missedPrayers = plan.prayers.filter((p) => !p.done);
   if (!webAiModel) {
-    showToast(
-      webAiInitError ||
-        "Add your Firebase Web App appId in web/firebase-config.js for AI Reset Plans on web, or generate on Elwazn mobile."
-    );
+    showToast("Open the Elwazn Android app to generate your personalized Reset Plan.");
     return;
   }
   state.resetLoading = true;
@@ -1890,10 +1885,10 @@ function setAdvisorStatus(msg, isError = false) {
 function describeAdvisorError(err) {
   const msg = String(err?.message || err?.code || "").toLowerCase();
   if (msg.includes("no-app-id")) {
-    return "Add your Firebase Web App appId in web/firebase-config.js to enable free-tier Web AI replies, or ask from the Elwazn Android app.";
+    return "Your question is saved and synced — open the Elwazn Android app for a reply.";
   }
   if (msg.includes("app check") || msg.includes("appcheck") || msg.includes("403") || msg.includes("permission")) {
-    return "Web AI verification failed (App Check / HTTP 403). Add your Firebase Web App appId and RECAPTCHA_SITE_KEY in web/firebase-config.js, or ask from the Elwazn Android app.";
+    return "Live replies aren't available on web right now — your question is saved and synced with the Elwazn Android app.";
   }
   if (msg.includes("429") || msg.includes("quota") || msg.includes("rate limit")) {
     return "Free-tier quota is briefly busy right now. Please wait a minute and try again (no charges apply on the Spark free plan).";
@@ -2015,9 +2010,8 @@ async function sendAdvisorQuestion(rawText) {
     });
     if (!webAiModel) {
       setAdvisorStatus(
-        webAiInitError ||
-          "To turn on free-tier Gemini replies on Web, add your Firebase Web App appId in web/firebase-config.js. Your question is saved and synced with the Elwazn Android app.",
-        true
+        "Your question is saved and synced — open the Elwazn Android app for a reply.",
+        false
       );
       return;
     }
@@ -2515,8 +2509,24 @@ function bindEvents() {
   document.getElementById("btn-clear-chat").addEventListener("click", clearAdvisorHistory);
 
   document.getElementById("btn-open-settings").addEventListener("click", () => {
+    if (prayerRemindersCtrl) {
+      prayerRemindersCtrl.syncDefaultEmail();
+      prayerRemindersCtrl.render();
+    }
     document.getElementById("settings-modal").classList.remove("hidden");
   });
+  const btnAuditEmail = document.getElementById("btn-audit-email-summary");
+  if (btnAuditEmail) {
+    btnAuditEmail.addEventListener("click", () => {
+      prayerRemindersCtrl?.openEmailSummary();
+    });
+  }
+  const btnAuditCopy = document.getElementById("btn-audit-copy-summary");
+  if (btnAuditCopy) {
+    btnAuditCopy.addEventListener("click", () => {
+      prayerRemindersCtrl?.copySummary();
+    });
+  }
   document.getElementById("btn-close-settings").addEventListener("click", () => {
     document.getElementById("settings-modal").classList.add("hidden");
   });
@@ -2601,6 +2611,10 @@ function applyAppLanguage(code, persist = true) {
       renderActiveLearnMore();
     }
   }
+  if (prayerRemindersCtrl) {
+    prayerRemindersCtrl.render();
+    prayerRemindersCtrl.reschedule();
+  }
   renderAll();
 }
 
@@ -2624,5 +2638,24 @@ function initLanguageControls() {
   applyAppLanguage(state.lang, false);
 }
 
+let prayerRemindersCtrl = null;
 bindEvents();
+prayerRemindersCtrl = createPrayerRemindersController({
+  getLang: () => state.lang,
+  getUserEmail: () => state.user?.email || "",
+  getProfile: () => state.profile,
+  getTodayPlan: () => getTodayPlan(),
+  getTodayAudit: () => getTodayAudit(),
+  getTodayKey: () => todayKey(),
+  onMarkPrayerDone: async (prayerId) => {
+    const plan = getTodayPlan();
+    if (!plan) return;
+    const target = (plan.prayers || []).find((p) => p.id === prayerId);
+    if (target && !target.done) {
+      await togglePrayer(plan, prayerId);
+    }
+  },
+  showToast: (msg) => showToast(msg)
+});
 initFirebase();
+

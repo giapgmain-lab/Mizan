@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkAdded
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.ThumbUp
@@ -72,7 +73,8 @@ fun EodAuditScreen(
     pendingBreakdown: EodBreakdown?,
     onAnalyze: (EnergyLevel, String) -> Unit,
     onSaveAudit: (EnergyLevel, String, EodBreakdown) -> Unit,
-    onClearError: () -> Unit
+    onClearError: () -> Unit,
+    onEmailSummary: () -> Unit = {}
 ) {
     val lang = LocalAppLanguage.current
     val ui = ChecklistI18n.ui(lang)
@@ -432,6 +434,25 @@ fun EodAuditScreen(
                             }
                         }
                     }
+                }
+            }
+
+            item {
+                OutlinedButton(
+                    onClick = onEmailSummary,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("eod_email_summary_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Email,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(com.example.notifications.NotificationStrings.forLanguage(lang).emailReportButton)
                 }
             }
 

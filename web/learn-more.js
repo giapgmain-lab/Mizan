@@ -646,7 +646,9 @@ export function renderLearnMoreView(container, guide, lang, onBack, options = {}
       va.setAttribute("lang", "ar");
       va.setAttribute("dir", "rtl");
       vc.appendChild(va);
-      vc.appendChild(makeNode("p", "lm-verse-tr", `“${v.translation}”`));
+      if (lang !== "ar" && v.translation) {
+        vc.appendChild(makeNode("p", "lm-verse-tr", `“${v.translation}”`));
+      }
       const refWrap = makeNode("div", "lm-verse-ref-wrap");
       refWrap.appendChild(makeNode("span", "lm-verse-ref-pill", v.ref));
       vc.appendChild(refWrap);

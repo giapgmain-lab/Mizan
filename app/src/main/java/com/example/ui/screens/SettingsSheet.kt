@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.NightsStay
@@ -30,17 +32,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.DailyPlan
+import com.example.data.EodAudit
 import com.example.data.UserProfile
 import com.example.i18n.AppLanguage
 import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
 import com.example.i18n.RamadanI18n
 import com.example.ui.components.LanguageDropdown
+import com.example.ui.components.PrayerRemindersSection
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsBottomSheet(
     profile: UserProfile,
+    todayPlan: DailyPlan?,
+    todayAudit: EodAudit?,
+    userEmail: String,
     currentLanguage: AppLanguage,
     onLanguageSelected: (AppLanguage) -> Unit,
     isBusy: Boolean,
@@ -61,6 +69,7 @@ fun SettingsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -137,6 +146,15 @@ fun SettingsBottomSheet(
                     modifier = Modifier.testTag("ramadan_mode_switch")
                 )
             }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            PrayerRemindersSection(
+                profile = profile,
+                todayPlan = todayPlan,
+                todayAudit = todayAudit,
+                userEmail = userEmail
+            )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 

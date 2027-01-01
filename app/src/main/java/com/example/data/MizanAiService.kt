@@ -185,6 +185,10 @@ class MizanAiService {
             "title" to Schema.string(description = "Translated guide title"),
             "subtitle" to Schema.string(description = "Translated subtitle"),
             "overview" to Schema.string(description = "Translated overview paragraph"),
+            "verseTranslations" to Schema.array(
+                items = Schema.string(description = "Faithful translation of the corresponding Quranic verse meaning into the target language (empty array for Arabic)"),
+                description = "Exact same count and order as input verseTranslations"
+            ),
             "verseLessons" to Schema.array(
                 items = Schema.string(description = "Translated key lesson for the corresponding Quranic verse"),
                 description = "Exact same count and order as input verseLessons"
@@ -598,9 +602,9 @@ class MizanAiService {
 
     suspend fun translateGuide(guide: ItemGuide, targetLanguage: AppLanguage): ItemGuide {
         if (targetLanguage == AppLanguage.EN) return guide
-        val payload = LearnMoreTranslator.buildCacheJson(guide)
+        val payload = LearnMoreTranslator.buildCacheJson(guide, targetLanguage)
         val prompt = """
-            Translate every string value in the JSON below into natural, clear, idiomatic ${targetLanguage.englishName} (${targetLanguage.nativeName}).
+            Translate every string value in the JSON below (including every Quranic verse meaning in verseTranslations) into natural, faithful, idiomatic ${targetLanguage.englishName} (${targetLanguage.nativeName}).
             Preserve the exact JSON structure, array lengths, and element order.
             Do NOT add any Hadith, extra commentary, or new rules. Do NOT omit any item.
             Do NOT translate the word "Elwazn" if it appears, and keep any numeric Surah:Ayah citations intact (e.g., 2:45).
@@ -608,6 +612,6 @@ class MizanAiService {
             $payload
         """.trimIndent()
         val json = streamJson(guideTranslatePrimary, guideTranslateFallback, prompt)
-        return LearnMoreTranslator.applyTranslation(guide, json)
+        return LearnMoreTranslator.applyTranslation(guide, json, targetLanguage)
     }
 }
