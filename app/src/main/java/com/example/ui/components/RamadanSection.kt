@@ -226,7 +226,8 @@ fun RamadanChecklistItemCard(
     item: ChecklistItem,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
-    onToggleDone: () -> Unit
+    onToggleDone: () -> Unit,
+    onLearnMore: () -> Unit
 ) {
     val lang = LocalAppLanguage.current
     val (title, example) = RamadanI18n.item(item.id, item.title, item.modernExample, lang)
@@ -368,6 +369,10 @@ fun RamadanChecklistItemCard(
                     if (item.verseRef.isNotBlank()) {
                         VersePill(item.verseRef)
                     }
+                    LearnMoreButton(
+                        tag = "learn_more_${item.id}",
+                        onClick = onLearnMore
+                    )
                 }
             }
         }

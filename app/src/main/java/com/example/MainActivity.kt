@@ -74,9 +74,11 @@ import com.example.i18n.LocalAppStrings
 import com.example.ui.MizanViewModel
 import com.example.ui.components.CalmingLoadingCard
 import com.example.ui.components.QuietErrorBanner
+import com.example.data.ItemGuide
 import com.example.ui.screens.AdvisorScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.EodAuditScreen
+import com.example.ui.screens.LearnMoreScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.ProgressScreen
 import com.example.ui.screens.RewardsScreen
@@ -225,6 +227,7 @@ private fun MizanAuthenticatedApp(
     var currentTab by remember { mutableStateOf(MizanTab.TODAY) }
     var showSettings by remember { mutableStateOf(false) }
     var forceOnboarding by remember { mutableStateOf(false) }
+    var activeGuide by remember { mutableStateOf<ItemGuide?>(null) }
 
     LaunchedEffect(snackbarMessage) {
         val msg = snackbarMessage
@@ -303,6 +306,13 @@ private fun MizanAuthenticatedApp(
                             BackHandler { currentTab = MizanTab.TODAY }
                         }
 
+                        val openGuide = activeGuide
+                        if (openGuide != null) {
+                            LearnMoreScreen(
+                                guide = openGuide,
+                                onBack = { activeGuide = null }
+                            )
+                        } else {
                         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                             val useRail = maxWidth >= 600.dp
 
@@ -395,7 +405,8 @@ private fun MizanAuthenticatedApp(
                                                 onToggleTask = { plan, taskId -> viewModel.toggleTask(plan, taskId) },
                                                 onAdaptPlan = { plan, energy -> viewModel.adaptTodayPlan(plan, energy) },
                                                 onClearAdaptError = { viewModel.clearAdaptError() },
-                                                onOpenSettings = { showSettings = true }
+                                                onOpenSettings = { showSettings = true },
+                                                onLearnMore = { guide -> activeGuide = guide }
                                             )
 
                                             MizanTab.AUDIT -> EodAuditScreen(
@@ -456,6 +467,7 @@ private fun MizanAuthenticatedApp(
                                 onRetakeBaseline = { forceOnboarding = true },
                                 onSignOut = { signOutUser(credentialManager, scope) }
                             )
+                        }
                         }
                     }
                 }

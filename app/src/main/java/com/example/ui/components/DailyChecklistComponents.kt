@@ -55,7 +55,10 @@ import com.example.data.ChecklistItem
 import com.example.data.DailyChecklistCatalog
 import com.example.data.PillarType
 import com.example.data.PrayerCheckItem
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.OutlinedButton
 import com.example.i18n.ChecklistI18n
+import com.example.i18n.LearnMoreI18n
 import com.example.i18n.LocalAppLanguage
 import com.example.ui.AiActionState
 
@@ -249,7 +252,8 @@ fun PrayerChecklistCard(
     prayers: List<PrayerCheckItem>,
     expandedId: String?,
     onToggleExpand: (String) -> Unit,
-    onTogglePrayer: (String) -> Unit
+    onTogglePrayer: (String) -> Unit,
+    onLearnMore: (PrayerCheckItem) -> Unit
 ) {
     val doneCount = prayers.count { it.done }
     Surface(
@@ -273,7 +277,8 @@ fun PrayerChecklistCard(
                     prayer = prayer,
                     expanded = expandedId == prayer.id,
                     onToggleExpand = { onToggleExpand(prayer.id) },
-                    onToggleDone = { onTogglePrayer(prayer.id) }
+                    onToggleDone = { onTogglePrayer(prayer.id) },
+                    onLearnMore = { onLearnMore(prayer) }
                 )
                 if (idx < prayers.lastIndex) {
                     HorizontalDivider(
@@ -291,7 +296,8 @@ private fun PrayerRow(
     prayer: PrayerCheckItem,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
-    onToggleDone: () -> Unit
+    onToggleDone: () -> Unit,
+    onLearnMore: () -> Unit
 ) {
     val lang = LocalAppLanguage.current
     val ui = ChecklistI18n.ui(lang)
@@ -397,6 +403,10 @@ private fun PrayerRow(
                 if (prayer.verseRef.isNotBlank()) {
                     VersePill(prayer.verseRef)
                 }
+                LearnMoreButton(
+                    tag = "learn_more_${prayer.id}",
+                    onClick = onLearnMore
+                )
             }
         }
     }
@@ -407,7 +417,8 @@ fun MustDoChecklistCard(
     item: ChecklistItem,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
-    onToggleDone: () -> Unit
+    onToggleDone: () -> Unit,
+    onLearnMore: () -> Unit
 ) {
     val lang = LocalAppLanguage.current
     val ui = ChecklistI18n.ui(lang)
@@ -524,6 +535,10 @@ fun MustDoChecklistCard(
                     if (item.verseRef.isNotBlank()) {
                         VersePill(item.verseRef)
                     }
+                    LearnMoreButton(
+                        tag = "learn_more_${item.id}",
+                        onClick = onLearnMore
+                    )
                 }
             }
         }
@@ -535,7 +550,8 @@ fun MustAvoidChecklistCard(
     item: ChecklistItem,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
-    onToggleBroken: () -> Unit
+    onToggleBroken: () -> Unit,
+    onLearnMore: () -> Unit
 ) {
     val lang = LocalAppLanguage.current
     val ui = ChecklistI18n.ui(lang)
@@ -638,18 +654,17 @@ fun MustAvoidChecklistCard(
                         }
                     }
 
-                    if (loc.modernExample.isNotBlank()) {
-                        Text(
-                            text = loc.modernExample,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isBroken) {
-                                MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.88f)
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
-                    }
+                    // Keep the collapsed row brief; full context shows cleanly when expanded
                 }
+
+                Icon(
+                    imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = if (expanded) "Collapse" else "Expand",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(top = 12.dp, end = 6.dp)
+                        .size(20.dp)
+                )
             }
 
             AnimatedVisibility(visible = expanded || isBroken) {
@@ -659,6 +674,17 @@ fun MustAvoidChecklistCard(
                         .padding(start = 54.dp, end = 12.dp, top = 4.dp, bottom = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (loc.modernExample.isNotBlank()) {
+                        Text(
+                            text = loc.modernExample,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isBroken) {
+                                MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.9f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    }
                     if (loc.resetTip.isNotBlank()) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
@@ -688,9 +714,52 @@ fun MustAvoidChecklistCard(
                     if (item.verseRef.isNotBlank()) {
                         VersePill(item.verseRef)
                     }
+                    LearnMoreButton(
+                        tag = "learn_more_${item.id}",
+                        onClick = onLearnMore
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+fun LearnMoreButton(
+    tag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val label = LearnMoreI18n.ui(LocalAppLanguage.current).learnMore
+    OutlinedButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .testTag(tag)
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.MenuBook,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(15.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.width(5.dp))
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(15.dp)
+        )
     }
 }
 

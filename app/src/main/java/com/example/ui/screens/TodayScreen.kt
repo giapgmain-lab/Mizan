@@ -91,6 +91,10 @@ import com.example.ui.components.QuranicVerseBanner
 import com.example.ui.components.RamadanChecklistItemCard
 import com.example.ui.components.RamadanQuickToggleCard
 import com.example.ui.components.RamadanVerseMiniBanner
+import com.example.data.GuideCategory
+import com.example.data.ItemGuide
+import com.example.data.LearnMoreCatalog
+import com.example.ui.components.LearnMoreButton
 import com.example.ui.components.ResetPlanBanner
 import com.example.ui.components.VersePill
 import java.util.Calendar
@@ -137,7 +141,8 @@ fun TodayScreen(
     onToggleTask: (DailyPlan, String) -> Unit,
     onAdaptPlan: (DailyPlan, EnergyLevel) -> Unit,
     onClearAdaptError: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onLearnMore: (ItemGuide) -> Unit
 ) {
     val lang = LocalAppLanguage.current
     val strings = LocalAppStrings.current
@@ -471,6 +476,17 @@ fun TodayScreen(
                             onToggleDone = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onToggleRamadanItem(hydratedPlan, item.id)
+                            },
+                            onLearnMore = {
+                                onLearnMore(
+                                    LearnMoreCatalog.getGuide(
+                                        id = item.id,
+                                        fallbackTitle = item.title,
+                                        fallbackSummary = item.modernExample,
+                                        fallbackVerseRef = item.verseRef,
+                                        fallbackCategory = GuideCategory.RAMADAN_QURAN
+                                    )
+                                )
                             }
                         )
                     }
@@ -493,6 +509,17 @@ fun TodayScreen(
                             onTogglePrayer = { prayerId ->
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onTogglePrayer(hydratedPlan, prayerId)
+                            },
+                            onLearnMore = { prayer ->
+                                onLearnMore(
+                                    LearnMoreCatalog.getGuide(
+                                        id = prayer.id,
+                                        fallbackTitle = prayer.name,
+                                        fallbackSummary = prayer.modernTip,
+                                        fallbackVerseRef = prayer.verseRef,
+                                        fallbackCategory = GuideCategory.PRAYER
+                                    )
+                                )
                             }
                         )
                     }
@@ -520,6 +547,17 @@ fun TodayScreen(
                             onToggleBroken = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onToggleMustAvoid(hydratedPlan, item.id)
+                            },
+                            onLearnMore = {
+                                onLearnMore(
+                                    LearnMoreCatalog.getGuide(
+                                        id = item.id,
+                                        fallbackTitle = item.title,
+                                        fallbackSummary = item.modernExample,
+                                        fallbackVerseRef = item.verseRef,
+                                        fallbackCategory = GuideCategory.MUST_AVOID
+                                    )
+                                )
                             }
                         )
                     }
@@ -542,6 +580,17 @@ fun TodayScreen(
                             onToggleDone = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onToggleMustDo(hydratedPlan, item.id)
+                            },
+                            onLearnMore = {
+                                onLearnMore(
+                                    LearnMoreCatalog.getGuide(
+                                        id = item.id,
+                                        fallbackTitle = item.title,
+                                        fallbackSummary = item.modernExample,
+                                        fallbackVerseRef = item.verseRef,
+                                        fallbackCategory = GuideCategory.MUST_DO
+                                    )
+                                )
                             }
                         )
                     }
@@ -577,6 +626,17 @@ fun TodayScreen(
                             onToggleDone = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onToggleTask(hydratedPlan, task.id)
+                            },
+                            onLearnMore = {
+                                onLearnMore(
+                                    LearnMoreCatalog.getGuide(
+                                        id = task.id,
+                                        fallbackTitle = task.title,
+                                        fallbackSummary = task.takeaway,
+                                        fallbackVerseRef = task.verseRef,
+                                        fallbackCategory = GuideCategory.FOCUS
+                                    )
+                                )
                             }
                         )
                     }
@@ -761,7 +821,8 @@ private fun FocusTaskCard(
     task: MicroTask,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
-    onToggleDone: () -> Unit
+    onToggleDone: () -> Unit,
+    onLearnMore: () -> Unit
 ) {
     val lang = LocalAppLanguage.current
     val loc = ChecklistI18n.task(task.id, task.title, task.takeaway, lang)
@@ -861,6 +922,10 @@ private fun FocusTaskCard(
                     if (task.verseRef.isNotBlank()) {
                         VersePill(task.verseRef)
                     }
+                    LearnMoreButton(
+                        tag = "learn_more_${task.id}",
+                        onClick = onLearnMore
+                    )
                 }
             }
         }

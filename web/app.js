@@ -49,6 +49,7 @@ import {
   ramadanCategory
 } from "./checklist-catalog.js";
 import { localizeRamadanItem, ramadanText } from "./ramadan-i18n.js";
+import { getLearnMoreGuide, lmText, renderLearnMoreView } from "./learn-more.js";
 import {
   DO_YOU_KNOW_VERSES,
   getDykVerse,
@@ -322,6 +323,9 @@ async function initFirebase() {
     teardownListeners();
     state.user = user;
     if (!user) {
+      activeLearnMore = null;
+      const lmView = document.getElementById("learn-more-view");
+      if (lmView) lmView.classList.add("hidden");
       stopDykRotation();
       document.getElementById("auth-view").classList.remove("hidden");
       document.getElementById("app-shell").classList.add("hidden");
@@ -555,6 +559,50 @@ function makeSectionHeader(title, subtitle, badgeText, isWarning = false) {
   return head;
 }
 
+let activeLearnMore = null;
+let savedScrollY = 0;
+
+function openLearnMore(id, fallback = {}) {
+  const lmView = document.getElementById("learn-more-view");
+  const appShell = document.getElementById("app-shell");
+  if (!lmView || !appShell) return;
+  savedScrollY = window.scrollY || 0;
+  activeLearnMore = { id, fallback };
+  const guide = getLearnMoreGuide(id, fallback);
+  appShell.classList.add("hidden");
+  lmView.classList.remove("hidden");
+  renderLearnMoreView(lmView, guide, state.lang, () => closeLearnMore(false));
+  window.scrollTo({ top: 0, behavior: "auto" });
+  const targetHash = `#guide/${encodeURIComponent(id)}`;
+  if (window.location.hash !== targetHash) {
+    history.pushState({ learnMoreId: id }, "", targetHash);
+  }
+}
+
+function closeLearnMore(fromHistory = false) {
+  const lmView = document.getElementById("learn-more-view");
+  const appShell = document.getElementById("app-shell");
+  if (!activeLearnMore && (!lmView || lmView.classList.contains("hidden"))) return;
+  activeLearnMore = null;
+  if (lmView) lmView.classList.add("hidden");
+  if (state.user && appShell) appShell.classList.remove("hidden");
+  if (!fromHistory && window.location.hash.startsWith("#guide/")) {
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+  requestAnimationFrame(() => window.scrollTo({ top: savedScrollY, behavior: "auto" }));
+}
+
+function makeLearnMoreBtn(id, fallback) {
+  const btn = el("button", "btn-learn-more", `${lmText(state.lang, "learn_more")} →`);
+  btn.type = "button";
+  btn.setAttribute("data-learn-more-id", id);
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openLearnMore(id, fallback);
+  });
+  return btn;
+}
+
 function renderToday() {
   const profile = state.profile;
   const rawPlan = getTodayPlan();
@@ -751,6 +799,14 @@ function renderToday() {
         const detail = el("div", "task-detail");
         if (item.modernExample) detail.appendChild(el("p", "", item.modernExample));
         if (item.verseRef) detail.appendChild(el("span", "verse-pill", item.verseRef));
+        detail.appendChild(
+          makeLearnMoreBtn(item.id, {
+            title: item.title,
+            summary: item.modernExample,
+            verseRef: item.verseRef,
+            categoryKey: catClass
+          })
+        );
         card.appendChild(detail);
       }
       sections.appendChild(card);
@@ -801,6 +857,14 @@ function renderToday() {
         const detail = el("div", "task-detail");
         if (task.takeaway) detail.appendChild(el("p", "", task.takeaway));
         if (task.verseRef) detail.appendChild(el("span", "verse-pill", task.verseRef));
+        detail.appendChild(
+          makeLearnMoreBtn(task.id, {
+            title: task.title,
+            summary: task.takeaway,
+            verseRef: task.verseRef,
+            categoryKey: "focus"
+          })
+        );
         card.appendChild(detail);
       }
       sections.appendChild(card);
@@ -838,6 +902,14 @@ function renderToday() {
         const detail = el("div", "task-detail");
         if (p.modernTip) detail.appendChild(el("p", "", p.modernTip));
         if (p.verseRef) detail.appendChild(el("span", "verse-pill", p.verseRef));
+        detail.appendChild(
+          makeLearnMoreBtn(p.id, {
+            title: p.name,
+            summary: p.modernTip,
+            verseRef: p.verseRef,
+            categoryKey: "prayer"
+          })
+        );
         wrap.appendChild(detail);
       }
       pCard.appendChild(wrap);
@@ -881,15 +953,23 @@ function renderToday() {
       titleRow.appendChild(el("p", "task-title", item.title));
       titleRow.appendChild(el("span", `status-tag${broken ? " slip" : ""}`, broken ? `${tr("slip_word", "Slip")} -${AVOID_SLIP_PENALTY_PCT}%` : tr("clear_word", "Clear")));
       main.appendChild(titleRow);
-      if (item.modernExample) main.appendChild(el("p", "avoid-example", item.modernExample));
 
       row.append(checkBtn, main);
       card.appendChild(row);
 
       if (state.expandedId === item.id || broken) {
         const detail = el("div", "task-detail");
+        if (item.modernExample) detail.appendChild(el("p", "avoid-example", item.modernExample));
         if (item.resetTip) detail.appendChild(el("div", "reset-tip-box", `${resetPrefix} ${item.resetTip}`));
         if (item.verseRef) detail.appendChild(el("span", "verse-pill", item.verseRef));
+        detail.appendChild(
+          makeLearnMoreBtn(item.id, {
+            title: item.title,
+            summary: item.modernExample,
+            verseRef: item.verseRef,
+            categoryKey: "must_avoid"
+          })
+        );
         card.appendChild(detail);
       }
       sections.appendChild(card);
@@ -928,6 +1008,14 @@ function renderToday() {
         const detail = el("div", "task-detail");
         if (item.modernExample) detail.appendChild(el("p", "", item.modernExample));
         if (item.verseRef) detail.appendChild(el("span", "verse-pill", item.verseRef));
+        detail.appendChild(
+          makeLearnMoreBtn(item.id, {
+            title: item.title,
+            summary: item.modernExample,
+            verseRef: item.verseRef,
+            categoryKey: "must_do"
+          })
+        );
         card.appendChild(detail);
       }
       sections.appendChild(card);
@@ -2363,6 +2451,18 @@ function bindEvents() {
     toggleDemoHistory(Boolean(e.target.checked));
   });
 
+  window.addEventListener("popstate", () => {
+    if (activeLearnMore && !window.location.hash.startsWith("#guide/")) {
+      closeLearnMore(true);
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && activeLearnMore) {
+      closeLearnMore(false);
+    }
+  });
+
   initLanguageControls();
 }
 
@@ -2411,6 +2511,13 @@ function applyAppLanguage(code, persist = true) {
   const dykPopup = document.getElementById("dyk-verse-popup");
   if (dykPopup && !dykPopup.classList.contains("hidden") && dykLastIndex >= 0) {
     renderDykVerseContent(dykLastIndex);
+  }
+  if (activeLearnMore) {
+    const lmView = document.getElementById("learn-more-view");
+    if (lmView && !lmView.classList.contains("hidden")) {
+      const guide = getLearnMoreGuide(activeLearnMore.id, activeLearnMore.fallback);
+      renderLearnMoreView(lmView, guide, state.lang, () => closeLearnMore(false));
+    }
   }
   renderAll();
 }
